@@ -1,0 +1,248 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/*
+ * Tokeny kolorów. Komponenty używają tylko nazw semantycznych (bg-panel, text-ink, bg-brand...),
+ * więc motyw jasny i ciemny (wg systemu) działa bez zmian w kodzie.
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-sunken: var(--sunken);
+  --color-chip: var(--chip);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-head), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f4f2ee;
+  --panel: #ffffff;
+  --sunken: #f8f7f4;
+  --chip: #eeebe5;
+  --line: #e4e0d8;
+  --line-strong: #cfc9bd;
+  --ink: #1c1b19;
+  --ink-2: #3d3a35;
+  --muted: #6e695f;
+  --brand: #0e6b63;
+  --brand-hover: #0a5550;
+  --brand-ink: #0b5f58;
+  --brand-soft: #e3f0ee;
+  --on-brand: #ffffff;
+  --ai: #c25230;
+  --ai-soft: #fbeee8;
+  --ok: #2c8549;
+  --warn: #a9650c;
+  --bad: #bf3a2b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121211;
+    --panel: #1b1a19;
+    --sunken: #161615;
+    --chip: #262523;
+    --line: #2e2d2a;
+    --line-strong: #43413c;
+    --ink: #f1efea;
+    --ink-2: #d6d2ca;
+    --muted: #9c968b;
+    --brand: #3fb3a6;
+    --brand-hover: #5cc6ba;
+    --brand-ink: #6fd0c4;
+    --brand-soft: #16302d;
+    --on-brand: #06201d;
+    --ai: #ee8a63;
+    --ai-soft: #33211a;
+    --ok: #5ec07c;
+    --warn: #e3a64b;
+    --bad: #ef7466;
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand) 25%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Pola formularzy */
+.field {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+}
+select.field {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 2rem;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--brand);
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+.anim-rise { animation: rise 0.22s ease-out both; }
+.anim-slide { animation: slide-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Leaflet */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--sunken);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.leaflet-popup-content { margin: 10px 14px; font-size: 13px; line-height: 1.4; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.leaflet-control-attribution { font-size: 10px; }
+.tp-pin {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px 999px 999px 4px;
+  transform: rotate(-45deg);
+  color: #fff;
+  font: 700 12px/1 var(--font-sans);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+.tp-pin > span { transform: rotate(45deg); }
+.tp-pin.is-done { opacity: 0.55; }
+.tp-center {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--brand);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 25%, transparent);
+}
+
+.tp-poi {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 2px solid var(--c);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.tp-poi:hover { transform: scale(1.2); }
+.tp-poi.is-top { border-width: 3px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent), 0 2px 6px rgb(0 0 0 / 0.3); }
+.tp-focus {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ai);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--ai) 30%, transparent);
+  animation: tp-pulse 1.6s ease-out infinite;
+}
+.tp-me {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #2f7fb5;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.15);
+}
+@keyframes tp-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ai) 45%, transparent); }
+  100% { box-shadow: 0 0 0 16px transparent; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane { filter: brightness(0.75) contrast(1.1) saturate(0.8); }
+  .leaflet-control-attribution { background: rgb(0 0 0 / 0.5) !important; color: #bbb; }
+  .leaflet-control-attribution a { color: #ddd; }
+  .leaflet-bar a { background: var(--panel); color: var(--ink); border-color: var(--line); }
+}
+
+.tp-base {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--color-panel, #fff);
+  border: 2px solid var(--color-brand, #2563eb);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  font-size: 16px;
+}

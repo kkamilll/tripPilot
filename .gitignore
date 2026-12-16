@@ -1,0 +1,9 @@
+node_modules/
+.next/
+# Lokalna baza danych z podróżami (prywatne dane)
+data/
+*.db
+*.db-wal
+*.db-shm
+.env*
+tsconfig.tsbuildinfo
