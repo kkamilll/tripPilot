@@ -50,16 +50,6 @@ export function loadTrips(): Trip[] {
   }
 }
 
-/** false = zapis się nie udał (np. brak miejsca). */
-export function saveTrips(list: Trip[]): boolean {
-  if (!browser()) return true;
-  try {
-    localStorage.setItem(TRIPS_KEY, JSON.stringify(list));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 // ---------- Ustawienia asystenta ----------
 

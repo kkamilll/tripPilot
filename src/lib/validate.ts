@@ -22,6 +22,7 @@ import type {
   BotActionType,
   ChatMessage,
   CurrencyCode,
+  DiaryEntry,
   Expense,
   ExpenseCategory,
   ItineraryItem,
@@ -47,6 +48,8 @@ export const LIMITS = {
   packing: 500,
   notes: 500,
   chatHistory: 100,
+  diary: 500,
+  photosPerEntry: 12,
   money: 1_000_000_000,
   travelers: 100,
   quantity: 999,
@@ -232,6 +235,28 @@ function message(v: unknown): ChatMessage | null {
   return { id: id(v.id, "msg"), role: v.role, content, timestamp: iso(v.timestamp), ...(actions.length ? { actions } : {}) };
 }
 
+/** Nazwa pliku zdjęcia nadana przez serwer (losowa, z dozwolonym rozszerzeniem). */
+export const PHOTO_NAME = /^[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
+
+export function diaryEntry(v: unknown): DiaryEntry | null {
+  if (!isObj(v)) return null;
+  const title = text(v.title, LIMITS.medium);
+  const body = text(v.text, LIMITS.long * 2);
+  if (!title && !body) return null;
+  const photos = Array.isArray(v.photos) ? v.photos.filter((p): p is string => typeof p === "string" && PHOTO_NAME.test(p)) : [];
+  const author = text(v.author, 60);
+  return {
+    id: id(v.id, "diary"),
+    date: date(v.date, todayIso()),
+    title: title || "Wpis",
+    text: body,
+    rating: Math.round(num(v.rating, 1, 5, 5)),
+    photos: [...new Set(photos)].slice(0, LIMITS.photosPerEntry),
+    ...(author ? { author } : {}),
+    createdAt: iso(v.createdAt),
+  };
+}
+
 export function trip(v: unknown): Trip | null {
   if (!isObj(v)) return null;
   const destination = text(v.destination, LIMITS.short);
@@ -277,6 +302,7 @@ export function trip(v: unknown): Trip | null {
     packing: list(v.packing, LIMITS.packing, packingItem),
     notes: list(v.notes, LIMITS.notes, note),
     chatHistory: list(v.chatHistory, Number.MAX_SAFE_INTEGER, message).slice(-LIMITS.chatHistory),
+    diary: list(v.diary, LIMITS.diary, diaryEntry),
     createdAt: iso(v.createdAt),
   };
 }

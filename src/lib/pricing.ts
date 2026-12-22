@@ -39,9 +39,6 @@ const KIND_EUR: Record<string, number> = { restaurant: 25, street: 10, cafe: 7, 
 
 export type PriceKind = "food" | "drink" | "snack";
 
-export function kindOfSpot(kind: string): PriceKind {
-  return kind === "bar" ? "drink" : kind === "cafe" || kind === "sweet" || kind === "street" ? "snack" : "food";
-}
 
 /** Koszt dla całej grupy w walucie podróży z poziomu $ (1–4 lub „$$”). */
 export function costFromLevel(trip: Trip, level: number | string | undefined, kind: PriceKind, cc?: string): number {

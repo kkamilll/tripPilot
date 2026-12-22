@@ -88,6 +88,7 @@ export async function createTrip(d: TripDraft, autofill: boolean): Promise<Trip>
     packing: [],
     notes: [],
     chatHistory: [],
+    diary: [],
     createdAt: new Date().toISOString(),
   };
   base.status = tripStatus(base);

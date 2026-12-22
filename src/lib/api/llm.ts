@@ -90,8 +90,6 @@ async function withModel<T>(s: AISettings, run: (model: string) => Promise<T>): 
 }
 
 /** Nazwa modelu faktycznie używanego (po ewentualnej podmianie). */
-export const activeModel = (s: AISettings) => model(s);
-
 /** Zwykła odpowiedź tekstowa (rozmowa). */
 export async function chat(s: AISettings, system: string, turns: ChatTurn[]): Promise<string> {
   return withModel(s, (m) => chatWith(s, m, system, turns));

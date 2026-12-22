@@ -16,7 +16,7 @@ import { formatMoney, totalSpent } from "@/lib/money";
 import { aiPlanAll } from "@/lib/planner/aiPlan";
 import { estimateAsExpenses, estimateBudget } from "@/lib/planner/budget";
 import { missingPacking } from "@/lib/planner/packing";
-import { emptyDays, fitIntoSchedule, pickDays } from "@/lib/planner/schedule";
+import { emptyDays, fitIntoSchedule } from "@/lib/planner/schedule";
 import { arrangeDays } from "@/lib/planner/smartDay";
 import { costFromEur, costFromLevel } from "@/lib/pricing";
 import { avgDistanceToPlan, findStays, nightCost, nights, planCenter, rankStays, STAY_KINDS, stayLinks } from "@/lib/stays";

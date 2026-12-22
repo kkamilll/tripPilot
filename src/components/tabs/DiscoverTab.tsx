@@ -1,10 +1,9 @@
 "use client";
 
-import { Crosshair, Flame, KeyRound, Loader2, RefreshCw, Search, Sparkles, TrendingUp } from "lucide-react";
+import { Crosshair, Flame, KeyRound, Loader2, RefreshCw, Search, TrendingUp } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { AddToPlan, formatCompact, LinkChips, ShowOnMap, Stars, type MapFocus } from "@/components/PlaceBits";
 import { Badge, Button, Card, cx, Empty, Segmented } from "@/components/ui";
-import { RichText } from "@/components/ui/RichText";
 import { StaysView } from "@/components/tabs/StaysView";
 import { useAsync } from "@/hooks/useAsync";
 import type { TripUpdater } from "@/hooks/useTrips";
@@ -398,8 +397,3 @@ export function Failed({ text, onRetry }: { text: string; onRetry: () => void })
   );
 }
 
-export function AiNote({ text }: { text: string }) {
-  return (
-    <p className="flex items-start gap-1.5 text-[11px] text-muted"><Sparkles className="mt-0.5 size-3 shrink-0 text-ai" /> <RichText text={text} /></p>
-  );
-}

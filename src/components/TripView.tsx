@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowLeft, Backpack, CalendarDays, Compass, FileText, LayoutDashboard, Map as MapIcon, Pencil, Signpost, Sparkles, Trash2, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Backpack, BookHeart, CalendarDays, Compass, FileText, LayoutDashboard, LogOut, Map as MapIcon, Pencil, Share2, Signpost, Sparkles, Trash2, Users, Wallet } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { Assistant, SettingsModal, type PendingPrompt } from "@/components/Assistant";
 import type { MapFocus } from "@/components/PlaceBits";
+import { ShareModal } from "@/components/ShareModal";
+import { DiaryTab } from "@/components/tabs/DiaryTab";
 import { BudgetTab } from "@/components/tabs/BudgetTab";
 import { DiscoverTab } from "@/components/tabs/DiscoverTab";
 import { GuideTab } from "@/components/tabs/GuideTab";
@@ -19,10 +21,10 @@ import { aiEnabled, providerName } from "@/lib/api/llm";
 import { findSpots } from "@/lib/api/overpass";
 import { planAttractions } from "@/lib/planner/suggestions";
 import { coverStyle, STATUSES, TRIP_TYPES } from "@/lib/catalog";
-import { daysWord, formatRange, tripDays, tripStatus } from "@/lib/util";
-import type { AISettings, Trip } from "@/types/trip";
+import { daysWord, formatRange, plural, tripDays, tripStatus } from "@/lib/util";
+import type { AISettings, Trip, TripMeta, User } from "@/types/trip";
 
-export type TabId = "overview" | "plan" | "discover" | "map" | "guide" | "budget" | "packing" | "notes";
+export type TabId = "overview" | "plan" | "discover" | "map" | "guide" | "budget" | "packing" | "notes" | "diary";
 
 const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
   { id: "overview", label: "Przegląd", icon: LayoutDashboard },
@@ -33,11 +35,15 @@ const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
   { id: "budget", label: "Budżet", icon: Wallet },
   { id: "packing", label: "Pakowanie", icon: Backpack },
   { id: "notes", label: "Notatki", icon: FileText },
+  { id: "diary", label: "Dziennik", icon: BookHeart },
 ];
 
 export function TripView({
   trip,
+  meta,
+  user,
   update,
+  refresh,
   settings,
   onSettings,
   onBack,
@@ -45,7 +51,10 @@ export function TripView({
   onDelete,
 }: {
   trip: Trip;
+  meta: TripMeta;
+  user: User;
   update: TripUpdater;
+  refresh: () => Promise<void>;
   settings: AISettings;
   onSettings: (s: AISettings) => void;
   onBack: () => void;
@@ -57,6 +66,9 @@ export function TripView({
   const [pending, setPending] = useState<PendingPrompt | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const owner = meta.role === "owner";
+  const people = 1 + meta.members.length;
   const toast = useToast();
   // Dane do planu pobieramy w tle od razu po otwarciu podróży (trafiają do pamięci podręcznej),
   // więc „Ułóż plan” zwykle nie musi już na nic czekać.
@@ -101,8 +113,18 @@ export function TripView({
                 <ArrowLeft className="size-4" /> Podróże
               </button>
               <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowShare(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white"
+                  title={owner ? "Zaproś znajomych do wspólnego planowania" : `Podróż udostępniona przez: ${meta.owner.name}`}
+                >
+                  <Share2 className="size-4" /> {people > 1 ? plural(people, ["osoba", "osoby", "osób"]) : "Udostępnij"}
+                </button>
                 <IconButton label="Edytuj podróż" onClick={onEdit} className="text-white/85 hover:bg-white/10 hover:text-white"><Pencil className="size-4" /></IconButton>
-                <IconButton label="Usuń podróż" onClick={onDelete} className="text-white/85 hover:bg-white/10 hover:text-white"><Trash2 className="size-4" /></IconButton>
+                <IconButton label={owner ? "Usuń podróż" : "Opuść podróż"} onClick={onDelete} className="text-white/85 hover:bg-white/10 hover:text-white">
+                  {owner ? <Trash2 className="size-4" /> : <LogOut className="size-4" />}
+                </IconButton>
               </div>
             </div>
             <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
@@ -158,9 +180,24 @@ export function TripView({
             {tab === "budget" && <BudgetTab trip={trip} update={update} ask={askAssistant} />}
             {tab === "packing" && <PackingTab trip={trip} update={update} />}
             {tab === "notes" && <NotesTab trip={trip} update={update} />}
+            {tab === "diary" && <DiaryTab trip={trip} update={update} user={user} />}
           </div>
         </div>
       </main>
+
+      {showShare && (
+        <ShareModal
+          trip={trip}
+          meta={meta}
+          user={user}
+          refresh={refresh}
+          onLeave={() => {
+            setShowShare(false);
+            onDelete();
+          }}
+          onClose={() => setShowShare(false)}
+        />
+      )}
 
       {showSettings && (
         <SettingsModal

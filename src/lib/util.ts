@@ -98,6 +98,7 @@ export function plural(n: number, forms: [string, string, string]): string {
 
 export const points = (n: number) => plural(n, ["punkt", "punkty", "punktów"]);
 export const daysWord = (n: number) => plural(n, ["dzień", "dni", "dni"]);
+export const memoriesWord = (n: number) => plural(n, ["wspomnienie", "wspomnienia", "wspomnień"]);
 
 export const timeToMin = (t: string) => {
   const [h, m] = t.split(":").map(Number);

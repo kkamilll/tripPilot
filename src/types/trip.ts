@@ -90,6 +90,21 @@ export interface ChatMessage {
   actions?: BotAction[];
 }
 
+/** Wpis w dzienniku podróży (wspomnienie): tekst, ocena i zdjęcia. */
+export interface DiaryEntry {
+  id: string;
+  date: string; // RRRR-MM-DD
+  title: string;
+  text: string;
+  /** Ocena 1–5. */
+  rating: number;
+  /** Nazwy plików zdjęć zapisanych na serwerze (adres: /api/photos/<nazwa>). */
+  photos: string[];
+  /** Kto dodał wpis (imię z konta). */
+  author?: string;
+  createdAt: string;
+}
+
 export interface Trip {
   id: string;
   title: string;
@@ -118,7 +133,26 @@ export interface Trip {
   packing: PackingItem[];
   notes: NoteItem[];
   chatHistory: ChatMessage[];
+  diary: DiaryEntry[];
   createdAt: string;
+}
+
+/** Konto użytkownika (bez danych logowania). */
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** Dostęp do podróży: kto jest właścicielem, kto współpracuje, link z zaproszeniem. */
+export interface TripMeta {
+  role: "owner" | "member";
+  owner: { id: string; name: string };
+  members: { id: string; name: string }[];
+  /** Kod zaproszenia (tylko dla właściciela; null = brak aktywnego linku). */
+  invite: string | null;
+  /** Numer wersji w bazie: chroni przed nadpisaniem cudzych zmian. */
+  rev: number;
 }
 
 export type AIProvider = "offline" | "gemini" | "openai";

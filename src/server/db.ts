@@ -1,60 +1,99 @@
 /**
  * Baza danych TripPilot (tylko po stronie serwera).
  *
- * Lokalnie: SQLite wbudowany w Node.js (node:sqlite) — jeden plik, bez instalowania serwera bazy.
- * Plik: data/trippilot.db (albo ścieżka z TRIPPILOT_DB).
+ * SQLite wbudowany w Node.js (node:sqlite): jeden plik, bez instalowania serwera bazy.
+ * Plik: data/trippilot.db (albo ścieżka z TRIPPILOT_DB). Zdjęcia z dziennika: data/uploads/.
  *
- * Na hostingu: wystarczy podmienić implementację `TripStore` (np. na PostgreSQL) — reszta aplikacji
- * korzysta tylko z tego interfejsu.
+ * Tabele:
+ *  - users, sessions: konta i zalogowane urządzenia (w bazie jest tylko skrót tokenu sesji),
+ *  - trips: podróż jako JSON + właściciel, numer wersji i kod zaproszenia,
+ *  - trip_members: osoby, które dołączyły do podróży przez zaproszenie,
+ *  - photos: zdjęcia z dziennika (plik na dysku + podróż, do której należą).
  */
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export interface StoredTrip {
-  id: string;
-  data: string;
-  updatedAt: string;
+const DB_FILE = process.env.TRIPPILOT_DB || path.join(process.cwd(), "data", "trippilot.db");
+export const UPLOAD_DIR = path.join(path.dirname(DB_FILE), "uploads");
+
+function columns(db: DatabaseSync, table: string): Set<string> {
+  return new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name));
 }
 
-export interface TripStore {
-  list(): StoredTrip[];
-  upsert(id: string, data: string): void;
-  remove(id: string): void;
-  removeAll(): void;
-}
-
-function openSqlite(file: string): TripStore {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
+function open(): DatabaseSync {
+  fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  const db = new DatabaseSync(DB_FILE);
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA busy_timeout = 3000;
+    PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS trips (
       id TEXT PRIMARY KEY,
       data TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      password TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+    CREATE TABLE IF NOT EXISTS trip_members (
+      trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      joined_at TEXT NOT NULL,
+      PRIMARY KEY (trip_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS trip_members_user ON trip_members(user_id);
+    CREATE TABLE IF NOT EXISTS photos (
+      name TEXT PRIMARY KEY,
+      trip_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS photos_trip ON photos(trip_id);
   `);
-  const listQ = db.prepare("SELECT id, data, updated_at AS updatedAt FROM trips ORDER BY updated_at DESC");
-  const upsertQ = db.prepare(
-    "INSERT INTO trips (id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at"
-  );
-  const removeQ = db.prepare("DELETE FROM trips WHERE id = ?");
-  const removeAllQ = db.prepare("DELETE FROM trips");
-  return {
-    list: () => listQ.all() as unknown as StoredTrip[],
-    upsert: (id, data) => void upsertQ.run(id, data, new Date().toISOString()),
-    remove: (id) => void removeQ.run(id),
-    removeAll: () => void removeAllQ.run(),
-  };
+  // Baza z wersji bez kont: dokładamy kolumny. Podróże bez właściciela przejmie pierwsze konto.
+  const cols = columns(db, "trips");
+  if (!cols.has("owner_id")) db.exec("ALTER TABLE trips ADD COLUMN owner_id TEXT");
+  if (!cols.has("rev")) db.exec("ALTER TABLE trips ADD COLUMN rev INTEGER NOT NULL DEFAULT 1");
+  if (!cols.has("invite_token")) db.exec("ALTER TABLE trips ADD COLUMN invite_token TEXT");
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS trips_owner ON trips(owner_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS trips_invite ON trips(invite_token) WHERE invite_token IS NOT NULL;
+  `);
+  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
+  return db;
 }
 
 // Jedno połączenie na proces (w trybie dev przeżywa przeładowania modułów).
-const g = globalThis as unknown as { __tripStore?: TripStore };
+const g = globalThis as unknown as { __tripDb?: DatabaseSync };
 
-export function store(): TripStore {
-  if (!g.__tripStore) g.__tripStore = openSqlite(process.env.TRIPPILOT_DB || path.join(process.cwd(), "data", "trippilot.db"));
-  return g.__tripStore;
+export function db(): DatabaseSync {
+  if (!g.__tripDb) g.__tripDb = open();
+  return g.__tripDb;
+}
+
+/** Kilka zapytań jako jedna transakcja (wszystko albo nic). */
+export function tx<T>(fn: () => T): T {
+  const d = db();
+  d.exec("BEGIN IMMEDIATE");
+  try {
+    const out = fn();
+    d.exec("COMMIT");
+    return out;
+  } catch (e) {
+    d.exec("ROLLBACK");
+    throw e;
+  }
 }
