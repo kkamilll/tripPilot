@@ -2,7 +2,7 @@
 
 Planer podróży i album wspomnień: przed wyjazdem układa plan dnia z miejscami na mapie, a po powrocie robi ze zdjęć album, film i plakat.
 
-**[Zobacz demo](https://kkamilll.github.io/TripPilot/)** (fikcyjne dane, bez zakładania konta)
+**[Zobacz demo](https://kkamilll.github.io/tripPilot/)** (fikcyjne dane, bez zakładania konta)
 
 ![Plan dnia w TripPilot](docs/screenshot.png)
 
@@ -20,8 +20,8 @@ Planer podróży i album wspomnień: przed wyjazdem układa plan dnia z miejscam
 Wymaga Node.js 22.13 lub nowszego.
 
 ```bash
-git clone https://github.com/kkamilll/TripPilot.git
-cd TripPilot
+git clone https://github.com/kkamilll/tripPilot.git
+cd tripPilot
 npm install
 npm run build
 npm start      # http://localhost:3000

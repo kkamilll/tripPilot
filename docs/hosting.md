@@ -14,7 +14,7 @@
 1. W repozytorium: Settings → Pages → Source: **GitHub Actions**.
 2. Wypchnij zmiany do `main`. Demo zbuduje i opublikuje workflow `demo.yml`.
 
-Pod inną nazwą repozytorium ustaw `DEMO_BASE_PATH`, np. `/NowaNazwa`.
+Adres demo bierze się z nazwy repozytorium. Przy ręcznym budowaniu można go zmienić przez `DEMO_BASE_PATH`.
 
 ## Na komputerze i w sieci domowej
 

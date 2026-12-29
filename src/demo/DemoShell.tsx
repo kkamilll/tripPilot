@@ -22,7 +22,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
           Zacznij od nowa
         </button>
         {" · "}
-        <a className="underline" href="https://github.com/kkamilll/TripPilot">Kod na GitHubie</a>
+        <a className="underline" href="https://github.com/kkamilll/tripPilot">Kod na GitHubie</a>
       </p>
       {children}
     </>
