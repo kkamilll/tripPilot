@@ -97,32 +97,34 @@ body {
   outline-offset: 2px;
 }
 
-/* Pola formularzy */
-.field {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--line);
-  background: var(--sunken);
-  padding: 0.55rem 0.8rem;
-  font-size: 0.875rem;
-  color: var(--ink);
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.field::placeholder {
-  color: var(--muted);
-  opacity: 0.8;
-}
-.field:focus {
-  outline: none;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
-}
-select.field {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.7rem center;
-  padding-right: 2rem;
+/* Pola formularzy (warstwa components: klasy Tailwinda, np. pl-9 czy w-auto, mogą je nadpisać) */
+@layer components {
+  .field {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--line);
+    background: var(--sunken);
+    padding: 0.55rem 0.8rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 0.8;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+  }
+  select.field {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    padding-right: 2rem;
+  }
 }
 
 input[type="checkbox"] {
@@ -183,7 +185,7 @@ input[type="checkbox"] {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 }
 .tp-pin > span { transform: rotate(45deg); }
-.tp-pin.is-done { opacity: 0.55; }
+.tp-pop-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
 .tp-center {
   width: 16px;
   height: 16px;
@@ -193,41 +195,6 @@ input[type="checkbox"] {
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 25%, transparent);
 }
 
-.tp-poi {
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--panel);
-  border: 2px solid var(--c);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
-  line-height: 1;
-  cursor: pointer;
-  transition: transform 0.12s;
-}
-.tp-poi:hover { transform: scale(1.2); }
-.tp-poi.is-top { border-width: 3px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent), 0 2px 6px rgb(0 0 0 / 0.3); }
-.tp-focus {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--ai);
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 8px color-mix(in srgb, var(--ai) 30%, transparent);
-  animation: tp-pulse 1.6s ease-out infinite;
-}
-.tp-me {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: #2f7fb5;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.15);
-}
-@keyframes tp-pulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ai) 45%, transparent); }
-  100% { box-shadow: 0 0 0 16px transparent; }
-}
-
 @media (prefers-color-scheme: dark) {
   .leaflet-tile-pane { filter: brightness(0.75) contrast(1.1) saturate(0.8); }
   .leaflet-control-attribution { background: rgb(0 0 0 / 0.5) !important; color: #bbb; }
@@ -235,145 +202,68 @@ input[type="checkbox"] {
   .leaflet-bar a { background: var(--panel); color: var(--ink); border-color: var(--line); }
 }
 
-.tp-base {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  background: var(--color-panel, #fff);
-  border: 2px solid var(--color-brand, #2563eb);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
-  font-size: 16px;
-}
 
-/* ---------- Dworzec (nawigacja do peronu) ---------- */
-.station .step-num {
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--brand);
-  color: var(--on-brand);
-  font-size: 0.75rem;
-}
-.station .pill {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #fff;
-}
-.station .gmaps {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--brand-ink);
-  font-weight: 600;
-}
-.station .ln {
-  display: inline-block;
-  width: 18px;
-  height: 5px;
-  border-radius: 3px;
-  margin: 0 4px 0 8px;
-}
-.station-map {
-  height: 440px;
-  border-radius: 0.75rem;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  z-index: 0;
-}
-@media (min-width: 700px) {
-  .station-map {
-    height: 520px;
-  }
-}
-.station-map .leaflet-div-icon.lbl-icon,
-.station-map .lbl-icon {
-  background: none;
-  border: 0;
-}
-.station-map .plat-lbl {
-  font: 700 12px system-ui;
-  color: #3c4043;
-  background: #ffffffd9;
-  padding: 1px 6px;
-  border-radius: 6px;
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-  display: inline-block;
-  box-shadow: 0 1px 2px #0003;
-}
-.station-map .plat-lbl.hl {
-  background: #fbbc04;
-  color: #202124;
-}
-.station-map .trk-lbl {
-  font: 600 10px system-ui;
-  color: #5f6368;
-  background: #ffffffcc;
-  padding: 0 4px;
-  border-radius: 4px;
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-  display: inline-block;
-}
-.station-map .trk-lbl.hl {
-  color: #fff;
-  background: #d93025;
-}
-.station-map .step-pin {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+/* Mapa wspomnień: miniatura zdjęcia jako pinezka */
+.tp-photo-pin {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 3px solid;
   background: #fff;
-  border: 2px solid #1a73e8;
-  color: #1a73e8;
-  font: 700 11px/18px system-ui;
-  text-align: center;
-  box-shadow: 0 1px 3px #0004;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.35);
+  overflow: visible;
 }
-.station-map .step-pin.act {
-  background: #1a73e8;
-  color: #fff;
-  transform: scale(1.25);
-}
-.station-map .me-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #1a73e8;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 8px #1a73e833, 0 1px 4px #0006;
-}
-.station-svg svg {
+.tp-photo-pin img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
   display: block;
-  border-radius: 0.75rem;
 }
-.station-svg .bgr { fill: var(--sunken); }
-.station-svg .bld { fill: var(--brand-soft); stroke: var(--brand); stroke-width: 1; }
-.station-svg .lbl { font: 700 11px system-ui; fill: var(--ink); }
-.station-svg .sub { font: 9px system-ui; fill: var(--muted); }
-.station-svg .track { stroke: var(--line-strong); stroke-width: 2; stroke-dasharray: 6 3; }
-.station-svg .track.hl { stroke: var(--warn); stroke-width: 3; stroke-dasharray: none; }
-.station-svg .tlbl { font: 8px system-ui; fill: var(--muted); }
-.station-svg .tlbl.hl { fill: var(--warn); font-weight: 700; }
-.station-svg .plat { fill: var(--chip); }
-.station-svg .plat.hl { fill: #ffd76a; }
-.station-svg .plbl { font: 700 10px system-ui; fill: var(--ink); }
-.station-svg .plat.hl + .plbl { fill: #1b2330; }
-.station-svg .sec { font: 9px system-ui; fill: var(--muted); }
-.station-svg .sec.hl { font-weight: 800; font-size: 12px; fill: var(--bad); }
-.station-svg .tunnel { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; }
-.station-svg .route-bg { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
-.station-svg .route { fill: none; stroke: var(--brand); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 8 6; animation: march 1s linear infinite; }
-@keyframes march { to { stroke-dashoffset: -14; } }
-@media (prefers-reduced-motion: reduce) { .station-svg .route { animation: none; } }
-.station-svg .me { fill: var(--ok); stroke: #fff; stroke-width: 2; }
-.station-svg .melbl { font: 700 10px system-ui; fill: var(--ok); }
-.station-svg .pin { fill: var(--bad); stroke: #fff; stroke-width: 1.5; }
+.tp-photo-pin span {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #1c1b19;
+  color: #fff;
+  font: 700 11px/20px var(--font-sans);
+  text-align: center;
+}
+.tp-mem-pop strong { display: block; margin-top: 4px; }
+.tp-mem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+.tp-mem-grid button { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.tp-mem-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+
+/* Wydruk (plan i album do PDF): bez nawigacji, jasne tło, karty nie rozcinane między stronami */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --sunken: #f8f7f4;
+    --chip: #eeebe5;
+    --line: #e4e0d8;
+    --line-strong: #cfc9bd;
+    --ink: #1c1b19;
+    --ink-2: #3d3a35;
+    --muted: #6e695f;
+    --brand: #0e6b63;
+    --brand-ink: #0b5f58;
+    --brand-soft: #e3f0ee;
+    --warn: #a9650c;
+  }
+  body { background: #fff; }
+  @page { margin: 14mm; }
+  .break-inside-avoid { break-inside: avoid; }
+  .break-inside-avoid-page { break-inside: avoid-page; }
+}

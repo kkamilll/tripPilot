@@ -46,17 +46,33 @@ export function findUserByEmail(email: string): (User & { password: string }) | 
   return db().prepare("SELECT id, name, email, password FROM users WHERE email = ?").get(email) as (User & { password: string }) | undefined;
 }
 
-/** Tworzy konto. Pierwsze konto przejmuje podróże zapisane przed wprowadzeniem kont. */
+/** Tworzy konto. */
 export function createUser(name: string, email: string, passwordHash: string): User {
   const d = db();
   const id = newId("usr");
-  const first = (d.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n === 0;
   d.prepare("INSERT INTO users (id, name, email, password, created_at) VALUES (?, ?, ?, ?, ?)").run(id, name, email, passwordHash, new Date().toISOString());
-  if (first) d.prepare("UPDATE trips SET owner_id = ? WHERE owner_id IS NULL").run(id);
   return { id, name, email };
 }
 
 export { DUMMY_HASH };
+
+export function passwordHashOf(userId: string): string | undefined {
+  return (db().prepare("SELECT password FROM users WHERE id = ?").get(userId) as { password: string } | undefined)?.password;
+}
+
+export function setPassword(userId: string, hash: string): void {
+  db().prepare("UPDATE users SET password = ? WHERE id = ?").run(hash, userId);
+}
+
+export function renameUser(userId: string, name: string): void {
+  db().prepare("UPDATE users SET name = ? WHERE id = ?").run(name, userId);
+}
+
+/** Administrator serwera = pierwsze założone konto (ustawia m.in. klucz AI). */
+export function isAdmin(userId: string): boolean {
+  const first = db().prepare("SELECT id FROM users ORDER BY created_at, rowid LIMIT 1").get() as { id: string } | undefined;
+  return first?.id === userId;
+}
 
 // ---------- Sesje ----------
 
@@ -65,6 +81,11 @@ export function createSession(userId: string): { token: string; maxAge: number }
   const maxAge = SESSION_DAYS * 24 * 3600;
   db().prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(sha256(token), userId, Date.now() + maxAge * 1000);
   return { token, maxAge };
+}
+
+/** Wylogowuje wszystkie urządzenia użytkownika poza sesją o podanym tokenie. */
+export function destroyOtherSessions(userId: string, keepToken: string | undefined): void {
+  db().prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?").run(userId, keepToken ? sha256(keepToken) : "");
 }
 
 export function destroySession(token: string | undefined): void {

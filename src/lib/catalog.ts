@@ -1,120 +1,86 @@
-/** Słowniki: etykiety, kolory i emoji dla wszystkich enumów modelu danych. */
-import type {
-  ActivityCategory,
-  CurrencyCode,
-  ExpenseCategory,
-  NoteType,
-  PackingCategory,
-  TripStatus,
-  TripType,
-  WeatherType,
-} from "@/types/trip";
+/** Słowniki: waluty, kategorie, zainteresowania. */
+import type { ExpenseCategory, ItemKind, PackingCategory, Pace } from "@/types/trip";
 
-interface Labeled {
-  label: string;
-  emoji: string;
-}
-interface Colored extends Labeled {
-  color: string;
-}
-
-/** Kursy zapasowe (offline). Aktualne kursy NBP pobiera lib/money.ts. */
-export const FALLBACK_RATES_TO_PLN: Record<CurrencyCode, number> = {
-  PLN: 1, EUR: 4.25, USD: 3.7, GBP: 4.9, CZK: 0.17, CHF: 4.55, JPY: 0.024, HUF: 0.011,
-  SEK: 0.38, NOK: 0.36, DKK: 0.57, TRY: 0.09, THB: 0.11, AUD: 2.4, CAD: 2.65, RON: 0.84, ISK: 0.029,
+/** Kursy zapasowe (PLN za 1 jednostkę), gdy NBP jest niedostępny. */
+export const FALLBACK_RATES: Record<string, number> = {
+  PLN: 1, EUR: 4.25, USD: 3.7, GBP: 4.9, CZK: 0.17, CHF: 4.55, JPY: 0.024, HUF: 0.011, SEK: 0.38, NOK: 0.36,
+  DKK: 0.57, TRY: 0.09, THB: 0.11, AUD: 2.4, CAD: 2.65, RON: 0.84, ISK: 0.029, HRK: 0.56, BGN: 2.17, MXN: 0.2,
+  CNY: 0.51, KRW: 0.0027, INR: 0.044, ILS: 1.0, ZAR: 0.2, NZD: 2.2, SGD: 2.8, HKD: 0.47, BRL: 0.68, UAH: 0.09,
 };
 
-export const CURRENCIES = Object.keys(FALLBACK_RATES_TO_PLN) as CurrencyCode[];
+export const CURRENCIES = Object.keys(FALLBACK_RATES);
 
-export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
-  PLN: "zł", EUR: "€", USD: "$", GBP: "£", CZK: "Kč", CHF: "CHF", JPY: "¥", HUF: "Ft",
-  SEK: "kr", NOK: "kr", DKK: "kr", TRY: "₺", THB: "฿", AUD: "A$", CAD: "C$", RON: "lei", ISK: "kr",
+const SYMBOLS: Record<string, string> = { PLN: "zł", EUR: "€", USD: "$", GBP: "£", CZK: "Kč", CHF: "CHF", JPY: "¥", HUF: "Ft", TRY: "₺", THB: "฿" };
+export const currencySymbol = (c: string) => SYMBOLS[c] ?? c;
+
+/** Waluta kraju (kod ISO kraju z OpenStreetMap). */
+const COUNTRY_CURRENCY: Record<string, string> = {
+  pl: "PLN", gb: "GBP", us: "USD", cz: "CZK", ch: "CHF", li: "CHF", jp: "JPY", hu: "HUF", se: "SEK", no: "NOK", dk: "DKK",
+  tr: "TRY", th: "THB", au: "AUD", ca: "CAD", ro: "RON", is: "ISK", bg: "BGN", mx: "MXN", cn: "CNY", kr: "KRW", in: "INR",
+  il: "ILS", za: "ZAR", nz: "NZD", sg: "SGD", hk: "HKD", br: "BRL", ua: "UAH",
 };
+const EURO = new Set("at be cy de ee es fi fr gr hr ie it lt lu lv mt nl pt si sk me xk ad mc sm va".split(" "));
 
-export const TRIP_TYPES: Record<TripType, Labeled> = {
-  "city-break": { label: "City break", emoji: "🏙️" },
-  beach: { label: "Plaża i relaks", emoji: "🏖️" },
-  mountains: { label: "Góry i trekking", emoji: "⛰️" },
-  roadtrip: { label: "Roadtrip", emoji: "🚗" },
-  winter: { label: "Zima i narty", emoji: "🎿" },
-  business: { label: "Służbowo", emoji: "💼" },
-};
-
-export const WEATHER_TYPES: Record<WeatherType, Labeled> = {
-  warm: { label: "Ciepło", emoji: "☀️" },
-  mild: { label: "Umiarkowanie", emoji: "🌤️" },
-  cold: { label: "Chłodno", emoji: "🧥" },
-  rainy: { label: "Deszczowo", emoji: "🌧️" },
-  snowy: { label: "Śnieg i mróz", emoji: "❄️" },
-};
-
-export const STATUSES: Record<TripStatus, { label: string; tone: "warn" | "brand" | "ok" | "muted" }> = {
-  planning: { label: "Bez dat", tone: "warn" },
-  upcoming: { label: "Nadchodząca", tone: "brand" },
-  ongoing: { label: "W trakcie", tone: "ok" },
-  completed: { label: "Zakończona", tone: "muted" },
-};
-
-export const ACTIVITY_CATEGORIES: Record<ActivityCategory, Colored> = {
-  sightseeing: { label: "Zwiedzanie", emoji: "🏛️", color: "#2f7fb5" },
-  food: { label: "Jedzenie", emoji: "🍽️", color: "#d9762f" },
-  transport: { label: "Transport", emoji: "🚆", color: "#7b62c9" },
-  hotel: { label: "Nocleg", emoji: "🏨", color: "#2f9a6e" },
-  activity: { label: "Atrakcja", emoji: "🎟️", color: "#c9508a" },
-  shopping: { label: "Zakupy", emoji: "🛍️", color: "#c49a1a" },
-  other: { label: "Inne", emoji: "📌", color: "#7d8794" },
-};
-
-export const EXPENSE_CATEGORIES: Record<ExpenseCategory, Colored> = {
-  transport: { label: "Transport i loty", emoji: "✈️", color: "#5468d4" },
-  accommodation: { label: "Noclegi", emoji: "🏨", color: "#2f9a6e" },
-  food: { label: "Jedzenie", emoji: "🍕", color: "#d9762f" },
-  attractions: { label: "Bilety i atrakcje", emoji: "🎟️", color: "#2f7fb5" },
-  shopping: { label: "Zakupy", emoji: "🛍️", color: "#c9508a" },
-  insurance: { label: "Ubezpieczenie i wizy", emoji: "🛡️", color: "#c49a1a" },
-  other: { label: "Inne", emoji: "💳", color: "#7d8794" },
-};
-
-export const PACKING_CATEGORIES: Record<PackingCategory, Labeled> = {
-  documents: { label: "Dokumenty i pieniądze", emoji: "🛂" },
-  clothes: { label: "Ubrania i buty", emoji: "👕" },
-  electronics: { label: "Elektronika", emoji: "🔌" },
-  toiletries: { label: "Kosmetyki", emoji: "🧴" },
-  health: { label: "Apteczka", emoji: "🩹" },
-  gear: { label: "Sprzęt", emoji: "🎒" },
-  other: { label: "Pozostałe", emoji: "📦" },
-};
-
-export const NOTE_TYPES: Record<NoteType, Labeled> = {
-  flight: { label: "Lot / transport", emoji: "✈️" },
-  hotel: { label: "Nocleg", emoji: "🏨" },
-  ticket: { label: "Bilet / rezerwacja", emoji: "🎟️" },
-  contact: { label: "Kontakt", emoji: "📞" },
-  note: { label: "Notatka", emoji: "📝" },
-};
-
-/**
- * Okładki podróży. Klucze to identyfikatory zapisane w danych (historyczne nazwy klas —
- * nie zmieniać, inaczej stare podróże stracą okładkę). Wartość to tło CSS.
- */
-export const COVERS: Record<string, string> = {
-  "from-sky-600 via-indigo-600 to-violet-700": "linear-gradient(135deg,#17465a 0%,#2c7a7b 100%)",
-  "from-emerald-600 via-teal-600 to-cyan-700": "linear-gradient(135deg,#24513f 0%,#5f8f56 100%)",
-  "from-orange-500 via-rose-500 to-pink-600": "linear-gradient(135deg,#9a3b2b 0%,#e08a5b 100%)",
-  "from-amber-500 via-orange-600 to-red-600": "linear-gradient(135deg,#8f5222 0%,#d9a441 100%)",
-  "from-blue-600 via-cyan-600 to-teal-500": "linear-gradient(135deg,#1f3f73 0%,#4a8fc0 100%)",
-  "from-fuchsia-600 via-purple-600 to-indigo-700": "linear-gradient(135deg,#40335f 0%,#9b6487 100%)",
-};
-export const COVER_IDS = Object.keys(COVERS);
-
-export function coverStyle(id: string): string {
-  return COVERS[id] ?? COVERS[COVER_IDS[0]];
+export function currencyForCountry(code: string): string {
+  const c = code.toLowerCase();
+  return EURO.has(c) ? "EUR" : COUNTRY_CURRENCY[c] ?? "EUR";
 }
 
-export const DAY_COLORS = ["#2f7fb5", "#2f9a6e", "#d9762f", "#c9508a", "#7b62c9", "#c49a1a", "#1f9e93", "#d0544a"];
+export const ITEM_KINDS: Record<ItemKind, { label: string; emoji: string; color: string }> = {
+  sight: { label: "Zwiedzanie", emoji: "🏛️", color: "#0e6b63" },
+  food: { label: "Jedzenie", emoji: "🍽️", color: "#c25230" },
+  drink: { label: "Kawa / bar", emoji: "☕", color: "#9a5b13" },
+  activity: { label: "Aktywność", emoji: "🎟️", color: "#6b4fc2" },
+  transport: { label: "Przejazd", emoji: "🚆", color: "#3d6fb6" },
+  other: { label: "Inne", emoji: "📍", color: "#6e695f" },
+};
 
-export function dayColor(day: number): string {
-  return DAY_COLORS[(Math.max(1, day) - 1) % DAY_COLORS.length];
+export const PACES: Record<Pace, { label: string; hint: string }> = {
+  relaxed: { label: "Spokojnie", hint: "3–4 punkty dziennie, dużo przerw" },
+  normal: { label: "Normalnie", hint: "5–6 punktów dziennie" },
+  intense: { label: "Intensywnie", hint: "7–8 punktów, od rana do wieczora" },
+};
+
+export const INTERESTS = [
+  "zabytki", "muzea", "sztuka", "jedzenie", "kawiarnie", "nocne życie", "zakupy", "natura",
+  "widoki", "plaża", "góry", "architektura", "historia", "z dziećmi", "lokalne klimaty",
+] as const;
+
+export const BUDGET_LEVELS: Record<1 | 2 | 3, string> = { 1: "Oszczędnie", 2: "Średnio", 3: "Komfortowo" };
+
+export const EXPENSE_CATEGORIES: Record<ExpenseCategory, { label: string; emoji: string }> = {
+  transport: { label: "Transport", emoji: "✈️" },
+  stay: { label: "Nocleg", emoji: "🛏️" },
+  food: { label: "Jedzenie", emoji: "🍝" },
+  tickets: { label: "Bilety i atrakcje", emoji: "🎟️" },
+  shopping: { label: "Zakupy", emoji: "🛍️" },
+  other: { label: "Inne", emoji: "💳" },
+};
+
+export const PACKING_CATEGORIES: Record<PackingCategory, string> = {
+  documents: "Dokumenty i pieniądze",
+  clothes: "Ubrania",
+  toiletries: "Kosmetyki",
+  electronics: "Elektronika",
+  health: "Zdrowie",
+  gear: "Sprzęt",
+  other: "Inne",
+};
+
+/** Kolory kolejnych dni (mapa, plakat, film). */
+export const DAY_COLORS = ["#0e6b63", "#c25230", "#3d6fb6", "#9a5b13", "#6b4fc2", "#2c8549", "#bf3a6b", "#4b6b7a"];
+export const dayColor = (i: number) => (i < 0 ? "#6e695f" : DAY_COLORS[i % DAY_COLORS.length]);
+
+export const MOODS = ["", "😞", "😕", "🙂", "😊", "🤩"];
+
+/** Kolor okładki podróży wyliczony z jej id (stały dla danej podróży). */
+export function coverHue(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % 360;
 }
 
-export const TRIP_EMOJIS = ["✈️", "🏙️", "🏖️", "⛰️", "🚗", "🎿", "🏛️", "🌴", "🗺️", "🏕️", "🚆", "⛵"];
+export const coverStyle = (id: string) => {
+  const hue = coverHue(id);
+  return { backgroundImage: `linear-gradient(135deg, hsl(${hue} 55% 42%), hsl(${(hue + 40) % 360} 60% 30%))` };
+};

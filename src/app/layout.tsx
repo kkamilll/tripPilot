@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
 // Czcionki pobierane przy buildzie i serwowane z własnej domeny (CSP: font-src 'self').
@@ -13,7 +14,7 @@ const head = Bricolage_Grotesque({
 
 export const metadata: Metadata = {
   title: "TripPilot: planer podróży",
-  description: "Plan dnia, budżet, mapa, pakowanie i notatki w jednym miejscu, z asystentem, który uzupełnia plan za Ciebie.",
+  description: "Kompletne plany dnia od AI z miejscami sprawdzonymi na mapie, budżet, pogoda, pakowanie i pamiętnik podróży.",
 };
 
 export const viewport: Viewport = {
@@ -26,7 +27,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pl" className={`${body.variable} ${head.variable}`}>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

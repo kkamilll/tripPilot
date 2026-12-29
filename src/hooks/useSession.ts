@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@/types/trip";
 
-export type SessionState = { status: "loading" } | { status: "anon" } | { status: "error" } | { status: "user"; user: User };
+type SessionState = { status: "loading" } | { status: "anon" } | { status: "error" } | { status: "user"; user: User };
 
 /** Kto jest zalogowany (sesja w ciasteczku HttpOnly, sprawdzana przez /api/auth/me). */
 export function useSession() {
@@ -23,6 +23,10 @@ export function useSession() {
 
   useEffect(() => {
     void check();
+    // Serwer odpowiedział 401 (sesja wygasła albo wylogowano na innym urządzeniu).
+    const onOut = () => setState({ status: "anon" });
+    window.addEventListener("tp:signed-out", onOut);
+    return () => window.removeEventListener("tp:signed-out", onOut);
   }, [check]);
 
   const signedIn = useCallback((user: User) => setState({ status: "user", user }), []);

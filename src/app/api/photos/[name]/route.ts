@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import type { NextRequest } from "next/server";
 import { fail, requireUser } from "@/server/guard";
-import { photoFile } from "@/server/photos";
+import { photoFile } from "@/server/diary";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Zdjęcie z dziennika — tylko dla osób z dostępem do podróży. */
+/** Zdjęcie z pamiętnika: tylko dla jego autora. */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ name: string }> }) {
   const auth = requireUser(req);
   if ("error" in auth) return auth.error;

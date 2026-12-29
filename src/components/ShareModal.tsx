@@ -4,7 +4,7 @@ import { Copy, Crown, Link2, Link2Off, LogOut, RefreshCw, UserMinus } from "luci
 import React, { useEffect, useState } from "react";
 import { Button, IconButton, Modal } from "@/components/ui";
 import { useToast } from "@/components/ui/Toast";
-import { api, apiErrorMessage } from "@/hooks/useTrips";
+import { api, errorMessage } from "@/hooks/api";
 import type { Trip, TripMeta, User } from "@/types/trip";
 
 /** Kto ma dostęp do podróży + link z zaproszeniem (tylko właściciel). */
@@ -39,7 +39,7 @@ export function ShareModal({
       await refresh();
       if (done) toast(done);
     } catch (e) {
-      toast(apiErrorMessage(e, "Nie udało się. Sprawdź połączenie."));
+      toast(errorMessage(e));
     } finally {
       setBusy(false);
     }

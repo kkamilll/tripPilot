@@ -60,7 +60,20 @@ export function IconButton({
   );
 }
 
-export function Field({ label, hint, children, className }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/**
+ * Pole formularza z etykietą. `group`: dla zestawu przycisków (np. wybór tempa, zdjęcia):
+ * zwykła etykieta <label> przekazałaby kliknięcie w podpis do pierwszego przycisku w środku.
+ */
+export function Field({ label, hint, children, className, group }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string; group?: boolean }) {
+  const id = useId();
+  if (group)
+    return (
+      <div role="group" aria-labelledby={id} className={cx("block min-w-0", className)}>
+        <span id={id} className="mb-1 block text-xs font-medium text-muted">{label}</span>
+        {children}
+        {hint && <span className="mt-1 block text-[11px] text-muted">{hint}</span>}
+      </div>
+    );
   return (
     <label className={cx("block min-w-0", className)}>
       <span className="mb-1 block text-xs font-medium text-muted">{label}</span>
@@ -74,15 +87,6 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
   return (
     <div {...rest} className={cx("rounded-2xl border border-line bg-panel", className)}>
       {children}
-    </div>
-  );
-}
-
-export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h3 className="font-display text-base font-semibold text-ink">{children}</h3>
-      {action}
     </div>
   );
 }

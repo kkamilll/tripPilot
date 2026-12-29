@@ -1,69 +1,32 @@
 /**
- * Walidacja danych z zewnątrz: localStorage, importowane pliki, odpowiedzi AI, akcje asystenta.
+ * Walidacja danych z zewnątrz (przeglądarka, odpowiedzi AI, baza).
  * Zasada: nie ufamy kształtowi danych. Typy są sprawdzane, enumy porównywane z białą listą,
  * teksty przycinane, liczby ograniczane, a niepoprawne rekordy odrzucane.
  */
-import {
-  ACTIVITY_CATEGORIES,
-  COVER_IDS,
-  EXPENSE_CATEGORIES,
-  FALLBACK_RATES_TO_PLN,
-  NOTE_TYPES,
-  PACKING_CATEGORIES,
-  STATUSES,
-  TRIP_TYPES,
-  WEATHER_TYPES,
-} from "@/lib/catalog";
-import { findPreset } from "@/lib/presets";
-import { MAX_TRIP_DAYS, todayIso, uid } from "@/lib/util";
-import type {
-  ActivityCategory,
-  BotAction,
-  BotActionType,
-  ChatMessage,
-  CurrencyCode,
-  DiaryEntry,
-  Expense,
-  ExpenseCategory,
-  ItineraryItem,
-  NoteItem,
-  NoteType,
-  PackingCategory,
-  PackingItem,
-  Trip,
-  TripStatus,
-  TripType,
-  WeatherType,
-} from "@/types/trip";
+import { CURRENCIES, EXPENSE_CATEGORIES, INTERESTS, ITEM_KINDS, PACKING_CATEGORIES } from "@/lib/catalog";
+import { tripDates, todayIso, uid } from "@/lib/util";
+import type { Day, DiaryEntry, Expense, PackingItem, Pace, Place, PlanItem, Trip } from "@/types/trip";
 
 export const LIMITS = {
   short: 120,
   medium: 300,
   long: 4000,
-  chat: 12000,
-  url: 2048,
-  trips: 1000,
-  itinerary: 500,
-  expenses: 1000,
-  packing: 500,
-  notes: 500,
-  chatHistory: 100,
-  diary: 500,
-  photosPerEntry: 12,
+  diaryText: 20_000,
+  trips: 500,
+  itemsPerDay: 40,
+  expenses: 2000,
+  packing: 400,
+  photosPerEntry: 40,
   money: 1_000_000_000,
-  travelers: 100,
-  quantity: 999,
-  importBytes: 5 * 1024 * 1024,
+  travelers: 50,
 } as const;
-
-// ---------- Prymitywy ----------
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 
 // Znaki sterujące (poza \n, \t) i niewidoczne znaki kierunku tekstu.
 // eslint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/g;
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
 
 export function text(v: unknown, max: number, fallback = ""): string {
   if (typeof v !== "string" && typeof v !== "number") return fallback;
@@ -75,253 +38,161 @@ export function num(v: unknown, min: number, max: number, fallback: number): num
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 
-function oneOf<T extends string>(v: unknown, allowed: Record<T, unknown>, fallback: T): T {
-  return typeof v === "string" && Object.prototype.hasOwnProperty.call(allowed, v) ? (v as T) : fallback;
-}
+const oneOf = <T extends string>(v: unknown, allowed: Record<T, unknown>, fallback: T): T =>
+  typeof v === "string" && Object.prototype.hasOwnProperty.call(allowed, v) ? (v as T) : fallback;
 
-const date = (v: unknown, fallback = "") =>
-  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime()) ? v : fallback;
+export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+const date = (v: unknown, fallback: string) => (isDate(v) ? v : fallback);
+const time = (v: unknown) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "");
+const id = (v: unknown, prefix: string) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : uid(prefix));
+const money = (v: unknown) => Math.round(num(v, 0, LIMITS.money, 0) * 100) / 100;
+const currency = (v: unknown, fallback = "PLN") => (typeof v === "string" && CURRENCIES.includes(v) ? v : fallback);
 
-const time = (v: unknown, fallback = "12:00") =>
-  typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : fallback;
+export const PHOTO_NAME = /^[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
 
-const iso = (v: unknown) => {
-  const d = typeof v === "string" ? new Date(v) : new Date(NaN);
-  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-};
-
-const id = (v: unknown, prefix: string) =>
-  typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : uid(prefix);
-
-const coord = (v: unknown, limit: number) =>
-  typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit ? v : undefined;
-
-/** Lista z limitem długości, odrzuceniem złych rekordów i unikalnymi ID. */
-function list<T extends { id?: string }>(v: unknown, max: number, map: (x: unknown) => T | null): T[] {
-  if (!Array.isArray(v)) return [];
-  const out: T[] = [];
-  const seen = new Set<string>();
-  for (const raw of v) {
-    if (out.length >= max) break;
-    const item = map(raw);
-    if (!item) continue;
-    if (item.id) {
-      if (seen.has(item.id)) item.id = uid("dup");
-      seen.add(item.id);
-    }
-    out.push(item);
-  }
-  return out;
-}
-
-// ---------- URL ----------
-
-const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
-
-/** Zwraca URL tylko dla bezpiecznych protokołów (blokuje javascript:, data: itd.). */
-export function safeUrl(v: unknown): string | undefined {
-  if (typeof v !== "string") return undefined;
-  const raw = v.trim().slice(0, LIMITS.url);
-  if (!raw) return undefined;
-  try {
-    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`);
-    if (!SAFE_PROTOCOLS.has(url.protocol)) return undefined;
-    if (url.protocol.startsWith("http") && !url.hostname.includes(".")) return undefined;
-    return url.href;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Escapowanie do surowego HTML (popupy Leaflet). */
-export function escapeHtml(v: unknown): string {
-  const map: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" };
-  return String(v ?? "").replace(/[&<>"'`]/g, (c) => map[c]);
-}
-
-export function modelName(v: unknown, fallback: string): string {
-  return typeof v === "string" && /^[A-Za-z0-9._:-]{1,64}$/.test(v.trim()) ? v.trim() : fallback;
-}
-
-// ---------- Encje ----------
-
-export function itineraryItem(v: unknown, maxDay = MAX_TRIP_DAYS): ItineraryItem | null {
+export function place(v: unknown): Place | null {
   if (!isObj(v)) return null;
-  const title = text(v.title, LIMITS.medium);
+  const lat = num(v.lat, -90, 90, NaN);
+  const lng = num(v.lng, -180, 180, NaN);
+  const name = text(v.name, LIMITS.short);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !name) return null;
+  return { name, address: text(v.address, LIMITS.medium), lat, lng };
+}
+
+export function planItem(v: unknown): PlanItem | null {
+  if (!isObj(v)) return null;
+  const title = text(v.title, LIMITS.short);
   if (!title) return null;
-  const lat = coord(v.lat, 90);
-  const lng = coord(v.lng, 180);
   return {
-    id: id(v.id, "it"),
-    day: Math.round(num(v.day, 1, maxDay, 1)),
+    id: id(v.id, "item"),
     time: time(v.time),
+    duration: Math.round(num(v.duration, 0, 24 * 60, 0)),
     title,
-    location: text(v.location, LIMITS.medium),
-    ...(lat !== undefined && lng !== undefined ? { lat, lng } : {}),
-    category: oneOf<ActivityCategory>(v.category, ACTIVITY_CATEGORIES, "other"),
-    estimatedCost: num(v.estimatedCost, 0, LIMITS.money, 0),
-    notes: text(v.notes, LIMITS.long),
-    done: v.done === true,
-    ...(v.duration !== undefined && Number.isFinite(Number(v.duration)) ? { duration: Math.round(num(v.duration, 5, 24 * 60, 60)) } : {}),
-    ...(v.fixedTime === true ? { fixedTime: true } : {}),
-    ...(text(v.openingHours, 200) ? { openingHours: text(v.openingHours, 200) } : {}),
+    kind: oneOf(v.kind, ITEM_KINDS, "other"),
+    place: place(v.place),
+    note: text(v.note, LIMITS.long),
+    cost: money(v.cost),
+    ...(v.unverified === true ? { unverified: true } : {}),
   };
 }
 
-export function expense(v: unknown, fallbackCurrency: CurrencyCode): Expense | null {
+const byTime = (a: PlanItem, b: PlanItem) => (a.time && b.time ? a.time.localeCompare(b.time) : 0);
+
+function day(v: unknown, fallbackDate: string): Day {
+  const o = isObj(v) ? v : {};
+  const items = (Array.isArray(o.items) ? o.items : []).map(planItem).filter((i): i is PlanItem => !!i).slice(0, LIMITS.itemsPerDay);
+  return { date: date(o.date, fallbackDate), title: text(o.title, LIMITS.short), items: items.sort(byTime) };
+}
+
+/**
+ * Dni planu zawsze odpowiadają datom wyjazdu. Po zmianie dat plan zostaje przypisany
+ * do tych samych dat; dni spoza nowego zakresu przepadają (formularz ostrzega przed tym).
+ */
+export function syncDays(days: Day[], startDate: string, endDate: string): Day[] {
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  return tripDates(startDate, endDate).map((dt) => byDate.get(dt) ?? { date: dt, title: "", items: [] });
+}
+
+function expense(v: unknown, fallbackCurrency: string): Expense | null {
   if (!isObj(v)) return null;
-  const title = text(v.title, LIMITS.medium);
-  if (!title) return null;
-  const notes = text(v.notes, LIMITS.long);
+  const title = text(v.title, LIMITS.short);
+  const amount = money(v.amount);
+  if (!title || amount <= 0) return null;
   return {
     id: id(v.id, "exp"),
     title,
-    amount: num(v.amount, 0, LIMITS.money, 0),
-    currency: oneOf<CurrencyCode>(v.currency, FALLBACK_RATES_TO_PLN, fallbackCurrency),
-    category: oneOf<ExpenseCategory>(v.category, EXPENSE_CATEGORIES, "other"),
+    amount,
+    currency: currency(v.currency, fallbackCurrency),
+    category: oneOf(v.category, EXPENSE_CATEGORIES, "other"),
     date: date(v.date, todayIso()),
-    paid: v.paid === true,
-    ...(notes ? { notes } : {}),
+    paidBy: text(v.paidBy, 60),
   };
 }
 
-export function packingItem(v: unknown): PackingItem | null {
+function packingItem(v: unknown): PackingItem | null {
   if (!isObj(v)) return null;
-  const name = text(v.name, LIMITS.medium);
+  const name = text(v.name, LIMITS.short);
   if (!name) return null;
   return {
     id: id(v.id, "pack"),
     name,
-    quantity: Math.round(num(v.quantity, 1, LIMITS.quantity, 1)),
-    category: oneOf<PackingCategory>(v.category, PACKING_CATEGORIES, "other"),
+    qty: Math.round(num(v.qty, 1, 99, 1)),
+    category: oneOf(v.category, PACKING_CATEGORIES, "other"),
     packed: v.packed === true,
-    ...(v.essential === true ? { essential: true } : {}),
   };
 }
 
-export function note(v: unknown): NoteItem | null {
-  if (!isObj(v)) return null;
-  const title = text(v.title, LIMITS.medium);
-  if (!title) return null;
-  const referenceCode = text(v.referenceCode, LIMITS.short);
-  const link = safeUrl(v.link);
-  return {
-    id: id(v.id, "note"),
-    title,
-    type: oneOf<NoteType>(v.type, NOTE_TYPES, "note"),
-    content: text(v.content, LIMITS.long),
-    ...(referenceCode ? { referenceCode } : {}),
-    ...(link ? { link } : {}),
-  };
-}
+const PACES: Record<Pace, true> = { relaxed: true, normal: true, intense: true };
 
-const ACTION_TYPES: Record<BotActionType, true> = {
-  add_itinerary: true, add_packing: true, add_expenses: true, set_budget: true, add_notes: true,
-};
-
-function action(v: unknown): BotAction | null {
-  if (!isObj(v) || !oneOf(v.type, ACTION_TYPES, "" as BotActionType)) return null;
-  const label = text(v.label, LIMITS.medium);
-  if (!label) return null;
-  // Payload jest walidowany ponownie w chwili zastosowania (actionPayload).
-  return { id: id(v.id, "act"), label, type: v.type as BotActionType, payload: v.payload, ...(v.applied === true ? { applied: true } : {}) };
-}
-
-function message(v: unknown): ChatMessage | null {
-  if (!isObj(v) || (v.role !== "user" && v.role !== "assistant")) return null;
-  const content = text(v.content, LIMITS.chat);
-  if (!content) return null;
-  const actions = list(v.actions, 10, action);
-  return { id: id(v.id, "msg"), role: v.role, content, timestamp: iso(v.timestamp), ...(actions.length ? { actions } : {}) };
-}
-
-/** Nazwa pliku zdjęcia nadana przez serwer (losowa, z dozwolonym rozszerzeniem). */
-export const PHOTO_NAME = /^[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
-
-export function diaryEntry(v: unknown): DiaryEntry | null {
-  if (!isObj(v)) return null;
-  const title = text(v.title, LIMITS.medium);
-  const body = text(v.text, LIMITS.long * 2);
-  if (!title && !body) return null;
-  const photos = Array.isArray(v.photos) ? v.photos.filter((p): p is string => typeof p === "string" && PHOTO_NAME.test(p)) : [];
-  const author = text(v.author, 60);
-  return {
-    id: id(v.id, "diary"),
-    date: date(v.date, todayIso()),
-    title: title || "Wpis",
-    text: body,
-    rating: Math.round(num(v.rating, 1, 5, 5)),
-    photos: [...new Set(photos)].slice(0, LIMITS.photosPerEntry),
-    ...(author ? { author } : {}),
-    createdAt: iso(v.createdAt),
-  };
-}
-
+/** Pełna, bezpieczna podróż z niezaufanych danych albo null. */
 export function trip(v: unknown): Trip | null {
   if (!isObj(v)) return null;
   const destination = text(v.destination, LIMITS.short);
-  const title = text(v.title, LIMITS.short) || (destination ? `Podróż: ${destination}` : "");
-  if (!title) return null;
-
-  const currency = oneOf<CurrencyCode>(v.currency, FALLBACK_RATES_TO_PLN, "PLN");
-  const startDate = date(v.startDate);
+  const startDate = date(v.startDate, "");
+  if (!destination || !startDate) return null;
   let endDate = date(v.endDate, startDate);
-  if (startDate && endDate < startDate) endDate = startDate;
-  const centerLat = num(v.centerLat, -90, 90, 52.2297);
-  const centerLng = num(v.centerLng, -180, 180, 21.0122);
-  // Starsze zapisy nie miały flagi — potwierdzamy, gdy środek zgadza się z presetem miasta.
-  const preset = findPreset(destination || title);
-  const locationVerified =
-    v.locationVerified === true ||
-    (!!preset && Math.abs(preset.lat - centerLat) < 0.05 && Math.abs(preset.lng - centerLng) < 0.05);
-
+  if (endDate < startDate) endDate = startDate;
+  const cur = currency(v.currency);
+  const lat = num(v.lat, -90, 90, NaN);
+  const lng = num(v.lng, -180, 180, NaN);
+  const hasPos = Number.isFinite(lat) && Number.isFinite(lng);
+  const rawDays = Array.isArray(v.days) ? v.days : [];
+  const days = syncDays(
+    rawDays.map((d) => day(d, "")).filter((d) => d.date),
+    startDate,
+    endDate
+  );
+  const now = new Date().toISOString();
+  const iso = (x: unknown) => (typeof x === "string" && !isNaN(Date.parse(x)) ? x : now);
   return {
     id: id(v.id, "trip"),
-    title,
-    destination: destination || title,
-    country: text(v.country, LIMITS.short) || "Świat",
-    coverGradient: typeof v.coverGradient === "string" && COVER_IDS.includes(v.coverGradient) ? v.coverGradient : COVER_IDS[0],
-    emoji: Array.from(text(v.emoji, 16) || "✈️").slice(0, 4).join(""),
+    title: text(v.title, LIMITS.short) || destination,
+    destination,
+    country: text(v.country, 60),
+    countryCode: text(v.countryCode, 2).toLowerCase().replace(/[^a-z]/g, ""),
+    lat: hasPos ? lat : null,
+    lng: hasPos ? lng : null,
     startDate,
     endDate,
     travelers: Math.round(num(v.travelers, 1, LIMITS.travelers, 1)),
-    tripType: oneOf<TripType>(v.tripType, TRIP_TYPES, "city-break"),
-    weather: oneOf<WeatherType>(v.weather, WEATHER_TYPES, "mild"),
-    status: oneOf<TripStatus>(v.status, STATUSES, "planning"),
-    currency,
-    budgetLimit: num(v.budgetLimit, 0, LIMITS.money, 0),
-    centerLat,
-    centerLng,
-    locationVerified,
-    ...(v.autoArrange === false ? { autoArrange: false } : {}),
-    ...(isObj(v.base) && text(v.base.name, LIMITS.short) && coord(v.base.lat, 90) !== undefined && coord(v.base.lng, 180) !== undefined
-      ? { base: { name: text(v.base.name, LIMITS.short), lat: v.base.lat as number, lng: v.base.lng as number } }
-      : {}),
-    itinerary: list(v.itinerary, LIMITS.itinerary, (x) => itineraryItem(x)),
-    expenses: list(v.expenses, LIMITS.expenses, (x) => expense(x, currency)),
-    packing: list(v.packing, LIMITS.packing, packingItem),
-    notes: list(v.notes, LIMITS.notes, note),
-    chatHistory: list(v.chatHistory, Number.MAX_SAFE_INTEGER, message).slice(-LIMITS.chatHistory),
-    diary: list(v.diary, LIMITS.diary, diaryEntry),
+    currency: cur,
+    pace: oneOf(v.pace, PACES, "normal"),
+    interests: (Array.isArray(v.interests) ? v.interests : [])
+      .filter((i): i is string => typeof i === "string" && (INTERESTS as readonly string[]).includes(i))
+      .slice(0, INTERESTS.length),
+    budgetLevel: Math.round(num(v.budgetLevel, 1, 3, 2)) as 1 | 2 | 3,
+    budget: money(v.budget),
+    notes: text(v.notes, LIMITS.long * 2),
+    days,
+    expenses: (Array.isArray(v.expenses) ? v.expenses : [])
+      .map((e) => expense(e, cur))
+      .filter((e): e is Expense => !!e)
+      .slice(0, LIMITS.expenses),
+    packing: (Array.isArray(v.packing) ? v.packing : [])
+      .map(packingItem)
+      .filter((p): p is PackingItem => !!p)
+      .slice(0, LIMITS.packing),
     createdAt: iso(v.createdAt),
+    updatedAt: iso(v.updatedAt),
   };
 }
 
-export const trips = (v: unknown): Trip[] => list(v, LIMITS.trips, trip);
-
-/** Payload akcji asystenta: walidacja tuż przed zastosowaniem + świeże ID. */
-export function actionPayload(a: BotAction, t: Trip) {
-  const fresh = <T extends { id: string }>(x: T | null): T | null => (x ? { ...x, id: uid(x.id.split("_")[0]) } : null);
-  switch (a.type) {
-    case "add_itinerary":
-      return { type: a.type, items: list(a.payload, 60, (x) => fresh(itineraryItem(x))) } as const;
-    case "add_packing":
-      return { type: a.type, items: list(a.payload, 120, (x) => fresh(packingItem(x))) } as const;
-    case "add_expenses":
-      return { type: a.type, items: list(a.payload, 60, (x) => fresh(expense(x, t.currency))) } as const;
-    case "add_notes":
-      return { type: a.type, items: list(a.payload, 60, (x) => fresh(note(x))) } as const;
-    case "set_budget":
-      return { type: a.type, value: num(a.payload, 0, LIMITS.money, t.budgetLimit) } as const;
-  }
+/** Wpis pamiętnika (bez id i dat systemowych, te nadaje serwer). */
+export function diaryInput(v: unknown): Pick<DiaryEntry, "date" | "title" | "text" | "place" | "mood" | "tripId" | "photos"> | null {
+  if (!isObj(v)) return null;
+  const title = text(v.title, LIMITS.short);
+  const body = text(v.text, LIMITS.diaryText);
+  const photos = (Array.isArray(v.photos) ? v.photos : [])
+    .filter((p): p is string => typeof p === "string" && PHOTO_NAME.test(p))
+    .slice(0, LIMITS.photosPerEntry);
+  if (!title && !body && !photos.length) return null;
+  return {
+    date: date(v.date, todayIso()),
+    title,
+    text: body,
+    place: place(v.place),
+    mood: Math.round(num(v.mood, 0, 5, 0)),
+    tripId: typeof v.tripId === "string" && /^[\w-]{1,80}$/.test(v.tripId) ? v.tripId : null,
+    photos: [...new Set(photos)],
+  };
 }

@@ -1,14 +1,12 @@
 /**
  * Podróże w bazie, z kontrolą dostępu: właściciel może wszystko, członek (dołączył przez
  * zaproszenie) może czytać i edytować, ale nie usuwa podróży ani nie zaprasza innych.
- * Każdy zapis przechodzi przez tę samą walidację co import z pliku.
+ * Każdy zapis przechodzi przez walidację.
  */
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db, tx } from "@/server/db";
-import { removePhotoFiles, unusedPhotos } from "@/server/photos";
 import { LIMITS, trip as normalizeTrip } from "@/lib/validate";
-import { uid } from "@/lib/util";
 import type { Trip, TripMeta } from "@/types/trip";
 
 interface Row {
@@ -26,11 +24,8 @@ export function access(tripId: string, userId: string): Access {
   const row = db().prepare("SELECT owner_id FROM trips WHERE id = ?").get(tripId) as { owner_id: string | null } | undefined;
   if (!row) return null;
   if (row.owner_id === userId) return "owner";
-  const m = db().prepare("SELECT 1 FROM trip_members WHERE trip_id = ? AND user_id = ?").get(tripId, userId);
-  return m ? "member" : null;
+  return db().prepare("SELECT 1 FROM trip_members WHERE trip_id = ? AND user_id = ?").get(tripId, userId) ? "member" : null;
 }
-
-const exists = (id: string) => !!db().prepare("SELECT 1 FROM trips WHERE id = ?").get(id);
 
 function membersOf(ids: string[]): Map<string, { id: string; name: string }[]> {
   const out = new Map<string, { id: string; name: string }[]>();
@@ -55,31 +50,32 @@ function meta(r: Row, userId: string, members: { id: string; name: string }[]): 
 
 const SELECT = "SELECT t.id, t.data, t.owner_id, u.name AS owner_name, t.rev, t.invite_token FROM trips t LEFT JOIN users u ON u.id = t.owner_id";
 
+function parse(r: Row): Trip | null {
+  try {
+    return normalizeTrip(JSON.parse(r.data));
+  } catch {
+    return null;
+  }
+}
+
 /** Podróże użytkownika: własne i te, do których dołączył. */
-export function listTrips(userId: string): { trips: Trip[]; meta: Record<string, TripMeta> } {
+export function listTrips(userId: string): { trip: Trip; meta: TripMeta }[] {
   const rows = db()
     .prepare(`${SELECT} WHERE t.owner_id = ? OR t.id IN (SELECT trip_id FROM trip_members WHERE user_id = ?) ORDER BY t.updated_at DESC`)
     .all(userId, userId) as unknown as Row[];
   const members = membersOf(rows.map((r) => r.id));
-  const trips: Trip[] = [];
-  const metaMap: Record<string, TripMeta> = {};
+  const out: { trip: Trip; meta: TripMeta }[] = [];
   for (const r of rows) {
-    try {
-      const t = normalizeTrip(JSON.parse(r.data));
-      if (!t) continue;
-      trips.push(t);
-      metaMap[t.id] = meta(r, userId, members.get(r.id) ?? []);
-    } catch {
-      // uszkodzony rekord pomijamy (nie blokuje reszty)
-    }
+    const t = parse(r);
+    if (t) out.push({ trip: t, meta: meta(r, userId, members.get(r.id) ?? []) });
   }
-  return { trips, meta: metaMap };
+  return out;
 }
 
 export function getTrip(id: string, userId: string): { trip: Trip; meta: TripMeta } | null {
   const r = db().prepare(`${SELECT} WHERE t.id = ?`).get(id) as Row | undefined;
   if (!r || !access(id, userId)) return null;
-  const t = normalizeTrip(JSON.parse(r.data));
+  const t = parse(r);
   return t ? { trip: t, meta: meta(r, userId, membersOf([id]).get(id) ?? []) } : null;
 }
 
@@ -98,12 +94,12 @@ export type SaveResult =
 export function saveTrip(raw: unknown, id: string, userId: string, baseRev?: number): SaveResult {
   const t = normalizeTrip(raw);
   if (!t || t.id !== id) return { ok: false, status: 422, error: "Niepoprawne dane podróży" };
+  t.updatedAt = new Date().toISOString();
   return tx(() => {
-    const row = db().prepare("SELECT owner_id, rev, data FROM trips WHERE id = ?").get(id) as { owner_id: string | null; rev: number; data: string } | undefined;
-    const now = new Date().toISOString();
+    const row = db().prepare("SELECT rev FROM trips WHERE id = ?").get(id) as { rev: number } | undefined;
     if (!row) {
       if (ownedCount(userId) >= LIMITS.trips) return { ok: false, status: 429, error: "Osiągnięto limit podróży" } as const;
-      db().prepare("INSERT INTO trips (id, data, updated_at, owner_id, rev) VALUES (?, ?, ?, ?, 1)").run(id, JSON.stringify(t), now, userId);
+      db().prepare("INSERT INTO trips (id, data, updated_at, owner_id, rev) VALUES (?, ?, ?, ?, 1)").run(id, JSON.stringify(t), t.updatedAt, userId);
       return { ok: true, trip: t, rev: 1 } as const;
     }
     if (!access(id, userId)) return { ok: false, status: 403, error: "Brak dostępu do tej podróży" } as const;
@@ -112,35 +108,19 @@ export function saveTrip(raw: unknown, id: string, userId: string, baseRev?: num
       return { ok: false, status: 409, error: "Ktoś inny zmienił tę podróż", ...(current ? { current } : {}) } as const;
     }
     const rev = row.rev + 1;
-    db().prepare("UPDATE trips SET data = ?, updated_at = ?, rev = ? WHERE id = ?").run(JSON.stringify(t), now, rev, id);
-    // Zdjęcia usunięte z dziennika kasujemy z dysku.
-    removePhotoFiles(unusedPhotos(id, t));
+    db().prepare("UPDATE trips SET data = ?, updated_at = ?, rev = ? WHERE id = ?").run(JSON.stringify(t), t.updatedAt, rev, id);
     return { ok: true, trip: t, rev } as const;
   });
 }
 
-/** Import wielu podróży naraz. Gdy ID jest zajęte (np. cudza podróż), dostaje nowe. */
-export function importTrips(list: unknown[], userId: string): number {
-  let saved = 0;
-  for (const raw of list) {
-    const t = normalizeTrip(raw);
-    if (!t) continue;
-    if (exists(t.id)) t.id = uid("trip");
-    if (saveTrip(t, t.id, userId).ok) saved++;
-  }
-  return saved;
-}
-
-/** Właściciel usuwa podróż (razem ze zdjęciami); członek tylko z niej wychodzi. */
+/** Właściciel usuwa podróż; członek tylko z niej wychodzi. Wpisy pamiętnika zostają (bez przypisania). */
 export function deleteOrLeave(id: string, userId: string): "deleted" | "left" | null {
   const a = access(id, userId);
   if (a === "owner") {
-    const photos = (db().prepare("SELECT name FROM photos WHERE trip_id = ?").all(id) as { name: string }[]).map((p) => p.name);
     tx(() => {
-      db().prepare("DELETE FROM photos WHERE trip_id = ?").run(id);
+      db().prepare("UPDATE diary_entries SET trip_id = NULL WHERE trip_id = ?").run(id);
       db().prepare("DELETE FROM trips WHERE id = ?").run(id);
     });
-    removePhotoFiles(photos);
     return "deleted";
   }
   if (a === "member") {
@@ -150,7 +130,7 @@ export function deleteOrLeave(id: string, userId: string): "deleted" | "left" | 
   return null;
 }
 
-/** „Usuń wszystko”: własne podróże znikają, z cudzych użytkownik wychodzi. */
+/** Przy usuwaniu konta: własne podróże znikają, z cudzych użytkownik wychodzi. */
 export function deleteAllForUser(userId: string): void {
   const own = db().prepare("SELECT id FROM trips WHERE owner_id = ?").all(userId) as { id: string }[];
   for (const r of own) deleteOrLeave(r.id, userId);
@@ -159,10 +139,12 @@ export function deleteAllForUser(userId: string): void {
 
 // ---------- Zaproszenia ----------
 
+const newToken = () => randomBytes(18).toString("base64url");
+
 /** Nowy link z zaproszeniem (poprzedni przestaje działać). Tylko właściciel. */
 export function createInvite(id: string, userId: string): string | null {
   if (access(id, userId) !== "owner") return null;
-  const token = randomBytes(18).toString("base64url");
+  const token = newToken();
   db().prepare("UPDATE trips SET invite_token = ? WHERE id = ?").run(token, id);
   return token;
 }
@@ -179,16 +161,13 @@ const validToken = (token: string) => /^[A-Za-z0-9_-]{16,64}$/.test(token);
 export function invitePreview(token: string) {
   if (!validToken(token)) return null;
   const r = db().prepare(`${SELECT} WHERE t.invite_token = ?`).get(token) as Row | undefined;
-  if (!r) return null;
-  const t = normalizeTrip(JSON.parse(r.data));
-  if (!t) return null;
+  const t = r && parse(r);
+  if (!r || !t) return null;
   return {
     id: t.id,
     title: t.title,
     destination: t.destination,
     country: t.country,
-    emoji: t.emoji,
-    coverGradient: t.coverGradient,
     startDate: t.startDate,
     endDate: t.endDate,
     ownerName: r.owner_name ?? "?",
@@ -212,7 +191,7 @@ export function removeMember(id: string, ownerId: string, memberId: string): boo
   if (access(id, ownerId) !== "owner") return false;
   tx(() => {
     db().prepare("DELETE FROM trip_members WHERE trip_id = ? AND user_id = ?").run(id, memberId);
-    db().prepare("UPDATE trips SET invite_token = ? WHERE id = ? AND invite_token IS NOT NULL").run(randomBytes(18).toString("base64url"), id);
+    db().prepare("UPDATE trips SET invite_token = ? WHERE id = ? AND invite_token IS NOT NULL").run(newToken(), id);
   });
   return true;
 }

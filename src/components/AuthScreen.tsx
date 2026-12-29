@@ -1,7 +1,6 @@
 "use client";
 
-import { Compass, Loader2, TrainFront } from "lucide-react";
-import Link from "next/link";
+import { Compass, Loader2 } from "lucide-react";
 import React, { useState } from "react";
 import { Button, Field, Segmented } from "@/components/ui";
 import type { User } from "@/types/trip";
@@ -50,7 +49,7 @@ export function AuthScreen({ onAuth, intro, initialMode = "login" }: { onAuth: (
           <>
             <h1 className="mt-8 font-display text-4xl font-semibold leading-tight sm:text-5xl">Zaplanuj, przeżyj, zapamiętaj.</h1>
             <p className="mt-4 max-w-md text-base text-muted">
-              Plan dnia z prawdziwymi miejscami, budżet, mapa i pakowanie przed wyjazdem. Dziennik ze zdjęciami po powrocie. Zaproś znajomych, żeby planowali razem z Tobą.
+              AI układa kompletny plan każdego dnia z prawdziwymi miejscami sprawdzonymi na mapie. Do tego budżet, pogoda i lista pakowania. Po drodze prowadzisz pamiętnik ze zdjęciami. Zaproś znajomych, żeby planowali razem z Tobą.
             </p>
             <div className="mt-6 grid max-w-md grid-cols-3 gap-2 text-sm">
               {[
@@ -66,9 +65,6 @@ export function AuthScreen({ onAuth, intro, initialMode = "login" }: { onAuth: (
             </div>
           </>
         )}
-        <Link href="/dworzec" className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink hover:underline">
-          <TrainFront className="size-4" /> Jak dojść na peron? Nawigacja po dworcu bez logowania
-        </Link>
       </div>
 
       <form onSubmit={submit} className="rounded-3xl border border-line bg-panel p-6 shadow-sm sm:p-8">

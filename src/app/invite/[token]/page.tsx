@@ -15,8 +15,6 @@ interface Preview {
   title: string;
   destination: string;
   country: string;
-  emoji: string;
-  coverGradient: string;
   startDate: string;
   endDate: string;
   ownerName: string;
@@ -25,13 +23,12 @@ interface Preview {
 function InviteCard({ p }: { p: Preview }) {
   return (
     <div className="mt-8 overflow-hidden rounded-3xl border border-line bg-panel">
-      <div className="relative h-28 p-5 text-white" style={{ background: coverStyle(p.coverGradient) }}>
-        <span aria-hidden className="absolute -bottom-4 right-3 text-7xl opacity-25">{p.emoji}</span>
+      <div className="relative h-28 p-5 text-white" style={coverStyle(p.id)}>
         <p className="text-sm text-white/85">{p.ownerName} zaprasza Cię do podróży</p>
-        <p className="mt-1 truncate font-display text-2xl font-semibold">{p.emoji} {p.title}</p>
+        <p className="mt-1 truncate font-display text-2xl font-semibold">{p.title}</p>
       </div>
       <div className="space-y-1 p-5 text-sm text-muted">
-        <p className="flex items-center gap-1.5"><MapPin className="size-4" /> {p.destination}{p.country && p.country !== "Świat" ? `, ${p.country}` : ""}</p>
+        <p className="flex items-center gap-1.5"><MapPin className="size-4" /> {p.destination}{p.country ? `, ${p.country}` : ""}</p>
         {p.startDate && <p className="flex items-center gap-1.5"><CalendarDays className="size-4" /> {formatRange(p.startDate, p.endDate)}</p>}
       </div>
     </div>
@@ -59,7 +56,7 @@ export default function InvitePage() {
       const res = await fetch(`/api/invite/${encodeURIComponent(token)}`, { method: "POST", cache: "no-store" });
       const data = (await res.json().catch(() => ({}))) as { tripId?: string; error?: string };
       if (!res.ok || !data.tripId) throw new Error(data.error || "Nie udało się dołączyć");
-      router.replace(`/#trip=${encodeURIComponent(data.tripId)}`);
+      router.replace(`/trips/${encodeURIComponent(data.tripId)}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Nie udało się dołączyć");
       setJoining(false);

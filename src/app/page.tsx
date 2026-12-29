@@ -1,178 +1,139 @@
 "use client";
 
-import { Loader2, RefreshCw } from "lucide-react";
+import { CalendarDays, Loader2, MapPin, Plus, Users } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
-import { AuthScreen } from "@/components/AuthScreen";
-import { TripForm } from "@/components/TripForm";
-import { TripList } from "@/components/TripList";
-import { TripView } from "@/components/TripView";
-import { Button } from "@/components/ui";
-import { ToastProvider, useToast } from "@/components/ui/Toast";
-import { useSession } from "@/hooks/useSession";
-import { useTrips } from "@/hooks/useTrips";
-import { refreshRates } from "@/lib/money";
-import { DEFAULT_SETTINGS, downloadBackup, loadSettings, parseBackup, saveSettings } from "@/lib/storage";
-import { LIMITS } from "@/lib/validate";
-import type { AISettings, Trip, User } from "@/types/trip";
+import { AiBanner, useAiStatus } from "@/components/AiBanner";
+import { AppShell } from "@/components/AppShell";
+import { newTrip, TripForm } from "@/components/TripForm";
+import { Badge, Button, Card, Empty } from "@/components/ui";
+import { api, errorMessage } from "@/hooks/api";
+import { coverStyle } from "@/lib/catalog";
+import { daysUntil, daysWord, formatRange, tripStatus, type TripStatus } from "@/lib/util";
+import type { Trip, TripMeta } from "@/types/trip";
 
 export default function Page() {
   return (
-    <ToastProvider>
-      <Root />
-    </ToastProvider>
+    <AppShell>
+      <TripsHome />
+    </AppShell>
   );
 }
 
-function Spinner() {
-  return (
-    <div className="grid min-h-dvh place-items-center">
-      <Loader2 className="size-6 animate-spin text-muted" />
-    </div>
-  );
-}
+type Item = { trip: Trip; meta: TripMeta };
 
-function Root() {
-  const session = useSession();
-  const s = session.state;
-  if (s.status === "loading") return <Spinner />;
-  if (s.status === "error") return <ServerDown onRetry={session.check} />;
-  if (s.status === "anon") return <AuthScreen onAuth={session.signedIn} />;
-  return <App key={s.user.id} user={s.user} onLogout={session.logout} onUnauthorized={session.signedOut} />;
-}
+const GROUPS: { status: TripStatus; title: string }[] = [
+  { status: "ongoing", title: "W trakcie" },
+  { status: "upcoming", title: "Nadchodzące" },
+  { status: "completed", title: "Zakończone" },
+];
 
-function ServerDown({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="grid min-h-dvh place-items-center px-4 text-center">
-      <div>
-        <p className="font-display text-xl font-semibold">Serwer nie odpowiada</p>
-        <p className="mt-1 text-sm text-muted">Sprawdź, czy aplikacja jest uruchomiona (npm run dev), i spróbuj ponownie.</p>
-        <Button className="mt-4" variant="primary" icon={<RefreshCw className="size-4" />} onClick={onRetry}>Spróbuj ponownie</Button>
-      </div>
-    </div>
-  );
-}
+function TripsHome() {
+  const router = useRouter();
+  const ai = useAiStatus();
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
 
-/** Wybrana podróż w adresie (#trip=…), żeby odświeżenie i przycisk Wstecz działały. */
-const readHash = () => (typeof window === "undefined" ? null : new URLSearchParams(window.location.hash.slice(1)).get("trip"));
-
-function App({ user, onLogout, onUnauthorized }: { user: User; onLogout: () => Promise<void>; onUnauthorized: () => void }) {
-  const toast = useToast();
-  const store = useTrips(user, {
-    onSaveError: () => toast("⚠️ Nie udało się zapisać zmian. Sprawdź połączenie z serwerem i zrób kopię zapasową!"),
-    onNotice: toast,
-    onUnauthorized: () => {
-      toast("Sesja wygasła. Zaloguj się ponownie.");
-      onUnauthorized();
-    },
-  });
-  const { trips, ready, loadError, update, add, remove, importMany, metaOf } = store;
-  const [selected, setSelected] = useState<string | null>(null);
-  const [form, setForm] = useState<"new" | "edit" | null>(null);
-  const [settings, setSettings] = useState<AISettings>(DEFAULT_SETTINGS);
-  const [, setRatesTick] = useState(0);
+  const load = useCallback(async () => {
+    try {
+      setItems((await api<{ trips: Item[] }>("/api/trips")).trips);
+      setError("");
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, []);
 
   useEffect(() => {
-    setSettings(loadSettings());
-    setSelected(readHash());
-    // Po pobraniu kursów NBP przerysuj kwoty.
-    refreshRates().then(() => setRatesTick((n) => n + 1));
-    const onHash = () => setSelected(readHash());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+    void load();
+  }, [load]);
 
-  const open = useCallback((id: string | null) => {
-    setSelected(id);
-    const hash = id ? `#trip=${encodeURIComponent(id)}` : "";
-    if (window.location.hash !== hash) history.pushState(null, "", hash || window.location.pathname + window.location.search);
-    window.scrollTo({ top: 0 });
-  }, []);
-
-  const trip = trips.find((t) => t.id === selected) ?? null;
-
-  const updateSelected = useCallback((fn: (t: Trip) => Trip) => selected && update(selected, fn), [selected, update]);
-
-  function importFile(file: File) {
-    if (file.size > LIMITS.importBytes) return toast("Plik jest za duży (maks. 5 MB)");
-    file
-      .text()
-      .then((txt) => {
-        const r = parseBackup(txt);
-        if (!r.ok) return toast(r.error);
-        importMany(r.trips);
-        toast(`Wczytano ${r.trips.length} ${r.trips.length === 1 ? "podróż" : "podróży"}${r.skipped ? `, pominięto ${r.skipped} uszkodzonych` : ""}`);
-      })
-      .catch(() => toast("Nie udało się odczytać pliku"));
+  async function create(t: Trip, opts: { planWithAi: boolean }) {
+    await api(`/api/trips/${encodeURIComponent(t.id)}`, { method: "PUT", json: { trip: t } });
+    router.push(`/trips/${encodeURIComponent(t.id)}${opts.planWithAi ? "?ai=all" : ""}`);
   }
 
-  function removeTrip(t: Trip) {
-    const owner = metaOf(t.id).role === "owner";
-    const question = owner
-      ? `Usunąć „${t.title}” razem z planem, budżetem, dziennikiem i zdjęciami? Zniknie też u osób, które zaprosiłeś. Tego nie da się cofnąć.`
-      : `Opuścić „${t.title}”? Podróż zniknie z Twojej listy, a właściciel będzie mógł zaprosić Cię ponownie.`;
-    if (!window.confirm(question)) return;
-    remove(t.id);
-    open(null);
-    toast(owner ? "Usunięto podróż" : "Opuściłeś podróż");
-  }
-
-  async function logout() {
-    await store.flush();
-    await onLogout();
-  }
-
-  if (loadError) return <ServerDown onRetry={store.reload} />;
-  if (!ready) return <Spinner />;
+  const sorted = (items ?? []).slice().sort((a, b) => a.trip.startDate.localeCompare(b.trip.startDate));
 
   return (
-    <>
-      {trip ? (
-        <TripView
-          key={trip.id}
-          trip={trip}
-          meta={metaOf(trip.id)}
-          user={user}
-          update={updateSelected}
-          refresh={store.refresh}
-          settings={settings}
-          onSettings={(s) => {
-            setSettings(s);
-            saveSettings(s);
-          }}
-          onBack={() => open(null)}
-          onEdit={() => setForm("edit")}
-          onDelete={() => removeTrip(trip)}
-        />
-      ) : (
-        <TripList
-          trips={trips}
-          metaOf={metaOf}
-          user={user}
-          onOpen={open}
-          onNew={() => setForm("new")}
-          onExport={() => downloadBackup(trips)}
-          onImport={importFile}
-          onLogout={logout}
-        />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-semibold">Twoje podróże</h1>
+          <p className="mt-1 text-sm text-muted">Planuj sam albo ze znajomymi: każda podróż może mieć współtwórców.</p>
+        </div>
+        <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+          Nowa podróż
+        </Button>
+      </div>
+
+      <AiBanner ai={ai} />
+
+      {error && (
+        <p className="rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">
+          {error} <button className="underline" onClick={() => void load()}>Spróbuj ponownie</button>
+        </p>
+      )}
+      {!items && !error && (
+        <div className="grid place-items-center py-16 text-muted">
+          <Loader2 className="size-6 animate-spin" />
+        </div>
+      )}
+      {items && !items.length && (
+        <Empty
+          icon={<MapPin className="size-5" />}
+          title="Nie masz jeszcze żadnej podróży"
+          action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Zaplanuj pierwszą podróż</Button>}
+        >
+          Wybierz cel i daty, a TripPilot ułoży plan dnia, policzy budżet i przygotuje listę pakowania.
+        </Empty>
       )}
 
-      {form && (
-        <TripForm
-          trip={form === "edit" && trip ? trip : undefined}
-          onClose={() => setForm(null)}
-          onSave={(t) => {
-            if (form === "edit") {
-              update(t.id, () => t);
-              toast("Zapisano zmiany");
-            } else {
-              add(t);
-              open(t.id);
-              toast(`Utworzono: ${t.title}`);
-            }
-            setForm(null);
-          }}
-        />
-      )}
-    </>
+      {GROUPS.map(({ status, title }) => {
+        const list = sorted.filter((i) => tripStatus(i.trip) === status);
+        if (status === "completed") list.reverse();
+        if (!list.length) return null;
+        return (
+          <section key={status}>
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{title}</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {list.map((i) => (
+                <TripCard key={i.trip.id} {...i} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+
+      {creating && <TripForm initial={newTrip()} isNew aiReady={!!ai?.configured} onSave={create} onClose={() => setCreating(false)} />}
+    </div>
+  );
+}
+
+function TripCard({ trip, meta }: Item) {
+  const until = daysUntil(trip.startDate);
+  const planned = trip.days.filter((d) => d.items.length).length;
+  const people = meta.members.length + 1;
+  return (
+    <Link href={`/trips/${encodeURIComponent(trip.id)}`} className="group block">
+      <Card className="overflow-hidden transition-shadow group-hover:shadow-lg">
+        <div className="relative h-28 p-4 text-white" style={coverStyle(trip.id)}>
+          <p className="text-xs font-medium opacity-90">{[trip.destination, trip.country].filter(Boolean).join(", ")}</p>
+          <h3 className="mt-1 line-clamp-2 font-display text-xl font-semibold leading-tight">{trip.title}</h3>
+          {until !== null && until > 0 && <span className="absolute right-3 top-3 rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-medium">za {daysWord(until)}</span>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 p-4 text-xs text-muted">
+          <span className="inline-flex items-center gap-1"><CalendarDays className="size-3.5" /> {formatRange(trip.startDate, trip.endDate)}</span>
+          <Badge tone={planned === trip.days.length && planned ? "ok" : planned ? "warn" : "muted"}>
+            {planned}/{trip.days.length} dni z planem
+          </Badge>
+          {people > 1 && (
+            <Badge tone="brand"><Users className="size-3" /> {people}</Badge>
+          )}
+          {meta.role === "member" && <span>od {meta.owner.name}</span>}
+        </div>
+      </Card>
+    </Link>
   );
 }
