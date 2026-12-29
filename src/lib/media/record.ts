@@ -34,7 +34,7 @@ export class Cancelled extends Error {
 }
 
 export interface RecordProgress {
-  /** 0–1 */
+  /** 0-1 */
   value: number;
   /** Czeka na wczytanie zdjęć albo na powrót do karty. */
   waiting: "photos" | "hidden" | null;

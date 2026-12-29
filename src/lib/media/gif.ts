@@ -2,7 +2,7 @@
  * Koder animowanych GIF-ów (GIF89a) bez bibliotek, działa w przeglądarce i w Node.
  *
  * Każda klatka ma własną paletę 256 kolorów (median cut na próbce pikseli), opcjonalnie
- * dithering Floyda–Steinberga, który przy zdjęciach daje dużo lepsze przejścia tonalne,
+ * dithering Floyda-Steinberga, który przy zdjęciach daje dużo lepsze przejścia tonalne,
  * i kompresję LZW zgodną ze specyfikacją GIF.
  */
 
@@ -117,7 +117,7 @@ class ByteWriter {
 // ---------- Paleta: median cut ----------
 
 /** Paleta (RGB, kolejno po 3 bajty) dopasowana do kolorów klatki. */
-export function medianCut(rgba: ArrayLike<number>, n: number, colors: number): Uint8Array {
+function medianCut(rgba: ArrayLike<number>, n: number, colors: number): Uint8Array {
   const step = Math.max(1, Math.floor(n / 40_000));
   const count = Math.ceil(n / step);
   const px = new Uint8Array(count * 3);
@@ -220,7 +220,7 @@ function mapPixels(rgba: ArrayLike<number>, w: number, h: number, palette: Uint8
     for (let i = 0; i < w * h; i++) out[i] = nearest(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
     return out;
   }
-  // Floyd–Steinberg: błąd koloru przenosimy na sąsiednie, jeszcze nieprzetworzone piksele.
+  // Floyd-Steinberg: błąd koloru przenosimy na sąsiednie, jeszcze nieprzetworzone piksele.
   let cur = new Float32Array((w + 2) * 3);
   let next = new Float32Array((w + 2) * 3);
   const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
@@ -257,7 +257,7 @@ function mapPixels(rgba: ArrayLike<number>, w: number, h: number, palette: Uint8
 
 // ---------- Kompresja LZW (wariant GIF) ----------
 
-export function lzw(indices: Uint8Array, minCodeSize: number): Uint8Array {
+function lzw(indices: Uint8Array, minCodeSize: number): Uint8Array {
   const out = new ByteWriter();
   const clear = 1 << minCodeSize;
   const eoi = clear + 1;

@@ -2,15 +2,16 @@
 
 /**
  * Zdjęcia pamiętnika po stronie przeglądarki: odczyt EXIF (data, GPS), zmniejszenie i wysłanie.
- * Zmniejszamy do 2560 px (JPEG 85%): szybciej i mniej miejsca, a przy okazji z pliku znikają
- * pozostałe dane EXIF (model aparatu itp.). Datę i GPS wysyłamy osobno, żeby ułożyć album
+ * Zmniejszamy do 2560 px (JPEG 85%): szybciej i mniej miejsca. JPG i WebP zawsze zapisujemy
+ * od nowa, bo tak z pliku znikają dane EXIF (GPS, model aparatu itp.). Datę i GPS wysyłamy osobno, żeby ułożyć album
  * w czasie i pokazać zdjęcia na mapie wspomnień (widzi je tylko autor).
  */
+import { demoPhotoUrl } from "@/demo/backend";
 import { api } from "@/hooks/api";
 import { readExif } from "@/lib/media/exif";
 import type { PhotoMeta } from "@/types/trip";
 
-export const photoUrl = (name: string) => `/api/photos/${encodeURIComponent(name)}`;
+export const photoUrl = (name: string) => (process.env.NEXT_PUBLIC_DEMO === "1" ? demoPhotoUrl(name) : `/api/photos/${encodeURIComponent(name)}`);
 
 export const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 
@@ -19,17 +20,19 @@ async function shrink(file: File): Promise<Blob> {
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
-    if (scale === 1 && file.size < 1.5 * 1024 * 1024 && file.type !== "image/jpeg") return file;
+    if (scale === 1 && file.size < 1.5 * 1024 * 1024 && file.type === "image/png") return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bmp.width * scale);
     canvas.height = Math.round(bmp.height * scale);
     canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
     bmp.close();
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-    return blob && blob.size < file.size ? blob : file;
+    if (blob && (blob.size < file.size || file.type !== "image/png")) return blob;
+    if (file.type === "image/png") return file;
   } catch {
-    return file;
+    if (file.type === "image/png") return file;
   }
+  throw new Error("Nie udało się odczytać zdjęcia");
 }
 
 export interface Uploaded {
@@ -49,9 +52,4 @@ export async function uploadPhoto(file: File, exif?: PhotoMeta): Promise<Uploade
   }
   const r = await api<{ name: string }>("/api/diary/photos", { method: "POST", body });
   return { name: r.name, meta };
-}
-
-/** Moment zdjęcia do sortowania: data z EXIF albo data wpisu (zdjęcia bez EXIF zachowują kolejność). */
-export function photoTime(meta: PhotoMeta | undefined, entryDate: string): string {
-  return meta?.takenAt ?? `${entryDate}T12:00:00`;
 }

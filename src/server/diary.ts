@@ -22,7 +22,7 @@ const MAX_PHOTOS_PER_USER = 5000;
 const MAX_ENTRIES_PER_USER = 10_000;
 const GRACE_MS = 6 * 3600_000;
 
-export const PHOTO_TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+const PHOTO_TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
 
 function detectImage(b: Uint8Array): string | null {
   if (b.length < 12) return null;

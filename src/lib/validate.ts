@@ -41,7 +41,12 @@ export function num(v: unknown, min: number, max: number, fallback: number): num
 const oneOf = <T extends string>(v: unknown, allowed: Record<T, unknown>, fallback: T): T =>
   typeof v === "string" && Object.prototype.hasOwnProperty.call(allowed, v) ? (v as T) : fallback;
 
-export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
+/** Data, która naprawdę istnieje w kalendarzu (JavaScript sam z siebie zamienia 31 lutego na 3 marca). */
+export const isDate = (v: unknown): v is string => {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
 const date = (v: unknown, fallback: string) => (isDate(v) ? v : fallback);
 const time = (v: unknown) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "");
 const id = (v: unknown, prefix: string) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : uid(prefix));
@@ -50,7 +55,7 @@ const currency = (v: unknown, fallback = "PLN") => (typeof v === "string" && CUR
 
 export const PHOTO_NAME = /^[a-f0-9]{32}\.(jpg|png|webp|gif)$/;
 
-export function place(v: unknown): Place | null {
+function place(v: unknown): Place | null {
   if (!isObj(v)) return null;
   const lat = num(v.lat, -90, 90, NaN);
   const lng = num(v.lng, -180, 180, NaN);
@@ -59,7 +64,7 @@ export function place(v: unknown): Place | null {
   return { name, address: text(v.address, LIMITS.medium), lat, lng };
 }
 
-export function planItem(v: unknown): PlanItem | null {
+function planItem(v: unknown): PlanItem | null {
   if (!isObj(v)) return null;
   const title = text(v.title, LIMITS.short);
   if (!title) return null;

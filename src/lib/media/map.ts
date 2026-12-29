@@ -15,7 +15,7 @@ const TILE = 256;
 const TILE_URL = (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 
 /** Współrzędne w pikselach „świata” na danym przybliżeniu (Web Mercator, jak w Leaflet). */
-export function project(p: LatLng, z: number): { x: number; y: number } {
+function project(p: LatLng, z: number): { x: number; y: number } {
   const scale = TILE * 2 ** z;
   const lat = Math.max(-85.0511, Math.min(85.0511, p.lat));
   const s = Math.sin((lat * Math.PI) / 180);
@@ -125,7 +125,7 @@ export function drawAttribution(ctx: CanvasRenderingContext2D, x: number, y: num
   ctx.restore();
 }
 
-/** Linia trasy; `progress` 0–1 rysuje tylko jej początek (do animacji). */
+/** Linia trasy; `progress` 0-1 rysuje tylko jej początek (do animacji). */
 export function drawRoute(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }[], color: string, width: number, progress = 1): void {
   if (pts.length < 2 || progress <= 0) return;
   const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));

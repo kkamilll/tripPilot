@@ -7,13 +7,13 @@
  */
 import { drawAttribution, drawPin, drawRoute, drawTiles, fitView, toCanvas, type LatLng } from "@/lib/media/map";
 
-export interface SlidePhoto {
+interface SlidePhoto {
   url: string;
   caption: string;
   sub: string;
 }
 
-export interface SlideDay {
+interface SlideDay {
   /** „Dzień 2 · wtorek, 15 grudnia” */
   label: string;
   title: string;

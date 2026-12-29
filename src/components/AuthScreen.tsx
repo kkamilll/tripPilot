@@ -7,8 +7,8 @@ import type { User } from "@/types/trip";
 
 type Mode = "login" | "register";
 
-/** Logowanie i zakładanie konta. `intro` pozwala pokazać np. podgląd zaproszenia nad formularzem. */
-export function AuthScreen({ onAuth, intro, initialMode = "login" }: { onAuth: (u: User) => void; intro?: React.ReactNode; initialMode?: Mode }) {
+/** Logowanie i zakładanie konta. `intro` pozwala pokazać np. podgląd zaproszenia nad formularzem, `invite` to jego kod. */
+export function AuthScreen({ onAuth, intro, invite, initialMode = "login" }: { onAuth: (u: User) => void; intro?: React.ReactNode; invite?: string; initialMode?: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function AuthScreen({ onAuth, intro, initialMode = "login" }: { onAuth: (
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
-        body: JSON.stringify(mode === "login" ? { email: f.email, password: f.password } : f),
+        body: JSON.stringify(mode === "login" ? { email: f.email, password: f.password } : { ...f, invite }),
       });
       const data = (await res.json().catch(() => ({}))) as { user?: User; error?: string };
       if (!res.ok || !data.user) return setError(data.error || "Nie udało się. Spróbuj ponownie.");

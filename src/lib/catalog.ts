@@ -36,9 +36,9 @@ export const ITEM_KINDS: Record<ItemKind, { label: string; emoji: string; color:
 };
 
 export const PACES: Record<Pace, { label: string; hint: string }> = {
-  relaxed: { label: "Spokojnie", hint: "3–4 punkty dziennie, dużo przerw" },
-  normal: { label: "Normalnie", hint: "5–6 punktów dziennie" },
-  intense: { label: "Intensywnie", hint: "7–8 punktów, od rana do wieczora" },
+  relaxed: { label: "Spokojnie", hint: "3-4 punkty dziennie, dużo przerw" },
+  normal: { label: "Normalnie", hint: "5-6 punktów dziennie" },
+  intense: { label: "Intensywnie", hint: "7-8 punktów, od rana do wieczora" },
 };
 
 export const INTERESTS = [
@@ -74,7 +74,7 @@ export const dayColor = (i: number) => (i < 0 ? "#6e695f" : DAY_COLORS[i % DAY_C
 export const MOODS = ["", "😞", "😕", "🙂", "😊", "🤩"];
 
 /** Kolor okładki podróży wyliczony z jej id (stały dla danej podróży). */
-export function coverHue(id: string): number {
+function coverHue(id: string): number {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % 360;

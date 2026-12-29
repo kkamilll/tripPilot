@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { allowAttempt, clientIp, createSession, createUser, findUserByEmail, hashPassword, setSessionCookie } from "@/server/auth";
+import { allowAttempt, clientIp, createSession, createUser, findUserByEmail, hashPassword, setSessionCookie, signupAllowed } from "@/server/auth";
 import { fail, readJson } from "@/server/guard";
 import { text } from "@/lib/validate";
 
@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
   if (password.length < 8) return fail(400, "Hasło musi mieć co najmniej 8 znaków");
   if (password.length > 200) return fail(400, "Hasło jest za długie");
   if (!allowAttempt(`register|${clientIp(req)}`, 20, 60 * 60_000)) return fail(429, "Za dużo prób. Spróbuj ponownie za jakiś czas.");
+  if (!signupAllowed(o.invite)) return fail(403, "Na tym serwerze konto można założyć tylko z linku z zaproszeniem");
   if (findUserByEmail(email)) return fail(409, "Konto z tym adresem e-mail już istnieje");
   let user;
   try {

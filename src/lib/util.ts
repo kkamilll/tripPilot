@@ -57,16 +57,16 @@ export function tripStatus(t: { startDate: string; endDate: string }): TripStatu
 
 const MONTH = (d: Date) => d.toLocaleDateString("pl-PL", { month: "short" }).replace(".", "");
 
-/** „13–15 gru 2026”, „28 gru 2026 – 3 sty 2027”. */
+/** „13-15 gru 2026”, „28 gru 2026 - 3 sty 2027”. */
 export function formatRange(startDate: string, endDate: string): string {
   const s = parseDate(startDate);
   if (!s) return "Bez dat";
   const e = parseDate(endDate) ?? s;
   const full = (d: Date) => `${d.getDate()} ${MONTH(d)} ${d.getFullYear()}`;
   if (e.getTime() === s.getTime()) return full(s);
-  if (s.getFullYear() !== e.getFullYear()) return `${full(s)} – ${full(e)}`;
-  if (s.getMonth() !== e.getMonth()) return `${s.getDate()} ${MONTH(s)} – ${full(e)}`;
-  return `${s.getDate()}–${full(e)}`;
+  if (s.getFullYear() !== e.getFullYear()) return `${full(s)} - ${full(e)}`;
+  if (s.getMonth() !== e.getMonth()) return `${s.getDate()} ${MONTH(s)} - ${full(e)}`;
+  return `${s.getDate()}-${full(e)}`;
 }
 
 /** „pon, 14 gru” albo „poniedziałek, 14 grudnia”. */

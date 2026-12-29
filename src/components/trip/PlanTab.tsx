@@ -91,8 +91,8 @@ export function PlanTab({
         <div role="status" className="flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-panel print:hidden">
           <Loader2 className="size-4 shrink-0 animate-spin" />
           <span>
-            AI układa {progress.dates.length > 1 ? `dni ${formatDay(progress.dates[0])} – ${formatDay(progress.dates.at(-1)!)}` : formatDay(progress.dates[0])} i sprawdza miejsca na mapie
-            {progress.total > progress.dates.length ? ` (gotowe ${progress.done} z ${progress.total})` : ""}. To trwa zwykle 20–60 s.
+            AI układa {progress.dates.length > 1 ? `dni ${formatDay(progress.dates[0])} - ${formatDay(progress.dates.at(-1)!)}` : formatDay(progress.dates[0])} i sprawdza miejsca na mapie
+            {progress.total > progress.dates.length ? ` (gotowe ${progress.done} z ${progress.total})` : ""}. To trwa zwykle 20-60 s.
           </span>
         </div>
       )}
@@ -262,7 +262,7 @@ function ItemRow({ item, trip, onClick }: { item: PlanItem; trip: Trip; onClick:
   return (
     <div className="group flex gap-3 px-4 py-3">
       <div className="w-16 shrink-0 pt-0.5 text-right">
-        <p className="text-sm font-semibold tabular-nums">{item.time || "—"}</p>
+        <p className="text-sm font-semibold tabular-nums">{item.time || "-"}</p>
         {item.duration > 0 && <p className="text-[11px] text-muted">{formatDuration(item.duration)}</p>}
       </div>
       <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full text-base" style={{ background: `${k.color}1f` }} title={k.label}>

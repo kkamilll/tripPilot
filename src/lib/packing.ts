@@ -6,7 +6,7 @@ export type Climate = "warm" | "mild" | "cold" | "rainy";
 
 export const CLIMATES: Record<Climate, string> = {
   warm: "Ciepło (powyżej 22°)",
-  mild: "Umiarkowanie (10–22°)",
+  mild: "Umiarkowanie (10-22°)",
   cold: "Zimno (poniżej 10°)",
   rainy: "Deszczowo",
 };

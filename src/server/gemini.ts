@@ -13,7 +13,7 @@ const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 // ---------- Klucz ----------
 
-export function geminiKey(): string | null {
+function geminiKey(): string | null {
   const env = process.env.GEMINI_API_KEY?.trim();
   if (env) return env;
   const row = db().prepare("SELECT value FROM settings WHERE key = 'gemini_key'").get() as { value: string } | undefined;

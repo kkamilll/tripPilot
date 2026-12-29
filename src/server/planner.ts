@@ -19,7 +19,7 @@ import type { Day, ItemKind, PlanItem, Trip } from "@/types/trip";
 
 export const MAX_DAYS_PER_CALL = 4;
 
-const ITEMS_PER_DAY: Record<Trip["pace"], string> = { relaxed: "4–5", normal: "6–7", intense: "8–9" };
+const ITEMS_PER_DAY: Record<Trip["pace"], string> = { relaxed: "4-5", normal: "6-7", intense: "8-9" };
 
 const SCHEMA = {
   type: "OBJECT",
@@ -43,7 +43,7 @@ const SCHEMA = {
                 placeName: { type: "STRING", description: "Dokładna, oficjalna nazwa miejsca (pusta dla przejazdów)" },
                 address: { type: "STRING", description: "Ulica z numerem i miasto" },
                 costPerPersonEur: { type: "NUMBER", description: "Typowy koszt na osobę w EUR (bilet, posiłek); 0 jeśli darmowe" },
-                note: { type: "STRING", description: "1–2 zdania: dlaczego warto, co zamówić/zobaczyć, praktyczna wskazówka (rezerwacja, bilety online, dojazd)" },
+                note: { type: "STRING", description: "1-2 zdania: dlaczego warto, co zamówić/zobaczyć, praktyczna wskazówka (rezerwacja, bilety online, dojazd)" },
               },
               required: ["time", "durationMin", "title", "kind", "placeName", "address", "costPerPersonEur", "note"],
             },
@@ -97,7 +97,7 @@ async function locate(name: string, address: string, center: { lat: number; lng:
 }
 
 /** Środek celu podróży (z podróży albo wyszukany). */
-export async function destinationCenter(trip: Trip): Promise<{ lat: number; lng: number }> {
+async function destinationCenter(trip: Trip): Promise<{ lat: number; lng: number }> {
   if (trip.lat !== null && trip.lng !== null) return { lat: trip.lat, lng: trip.lng };
   const hit = (await searchPlaces(`${trip.destination}${trip.country ? `, ${trip.country}` : ""}`, { limit: 1 }))[0];
   if (!hit) throw new AiError("Nie znaleziono celu podróży na mapie. Wybierz go z listy w ustawieniach podróży.", 422);

@@ -5,7 +5,7 @@ import { ITEM_KINDS } from "@/lib/catalog";
 import { addDays, timeToMin } from "@/lib/util";
 import type { Day, PlanItem, Trip } from "@/types/trip";
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 
 /** Zawijanie linii do 75 bajtów UTF-8 (wymóg formatu), bez rozcinania znaków. */
 function fold(line: string): string {

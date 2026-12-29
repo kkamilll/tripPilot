@@ -87,7 +87,7 @@ export function ShareModal({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted">Wszyscy mogą edytować plan, budżet, notatki i dziennik. Usunąć podróż i zapraszać może tylko właściciel.</p>
+          <p className="mt-2 text-xs text-muted">Wszyscy mogą edytować plan, budżet, notatki i listę pakowania. Pamiętnik każdy ma swój. Usunąć podróż i zapraszać może tylko właściciel.</p>
         </section>
 
         {owner ? (
@@ -116,7 +116,7 @@ export function ShareModal({
             )}
             {localOnly && (
               <p className="mt-3 rounded-xl bg-warn/10 px-3 py-2 text-xs text-warn">
-                Aplikacja działa teraz tylko na tym komputerze (localhost), więc link nie otworzy się u znajomych. Żeby mogli dołączyć, uruchom ją w sieci: instrukcja w README, sekcja „Wspólne podróże”.
+                Aplikacja działa teraz tylko na tym komputerze (localhost), więc link nie otworzy się u znajomych. Żeby mogli dołączyć, uruchom ją w sieci: instrukcja w README, sekcja „Hosting”.
               </p>
             )}
           </section>

@@ -38,7 +38,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 }
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
-export const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
+const newId = (prefix: string) => `${prefix}_${randomBytes(12).toString("hex")}`;
 
 // ---------- Konta ----------
 
@@ -72,6 +72,16 @@ export function renameUser(userId: string, name: string): void {
 export function isAdmin(userId: string): boolean {
   const first = db().prepare("SELECT id FROM users ORDER BY created_at, rowid LIMIT 1").get() as { id: string } | undefined;
   return first?.id === userId;
+}
+
+/**
+ * Czy wolno założyć konto. Z TRIPPILOT_SIGNUP=invite tylko z ważnym zaproszeniem do podróży
+ * (pierwsze konto zawsze można założyć). Ochrona publicznego serwera przed obcymi osobami.
+ */
+export function signupAllowed(invite: unknown): boolean {
+  if (process.env.TRIPPILOT_SIGNUP !== "invite") return true;
+  if (!db().prepare("SELECT 1 FROM users LIMIT 1").get()) return true;
+  return typeof invite === "string" && !!db().prepare("SELECT 1 FROM trips WHERE invite_token = ?").get(invite);
 }
 
 // ---------- Sesje ----------

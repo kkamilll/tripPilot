@@ -5,7 +5,7 @@
 import { drawAttribution, drawPin, drawRoute, drawTiles, fitView, toCanvas, type LatLng } from "@/lib/media/map";
 import type { Fonts } from "@/lib/media/slideshow";
 
-export interface PosterDay {
+interface PosterDay {
   label: string;
   color: string;
   stops: LatLng[];

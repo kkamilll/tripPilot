@@ -86,6 +86,7 @@ export default function InvitePage() {
     return (
       <AuthScreen
         onAuth={session.signedIn}
+        invite={token}
         initialMode="register"
         intro={
           <>

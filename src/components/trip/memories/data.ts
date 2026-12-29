@@ -2,6 +2,7 @@
  * Dane wspomnień podróży: wpisy i zdjęcia w kolejności chronologicznej, miejsca na mapie
  * oraz wejście dla filmu, GIF-a i plakatu. Czyste funkcje, bez Reacta.
  */
+import { photoUrl } from "@/components/diary/photos";
 import { dayColor } from "@/lib/catalog";
 import type { LatLng } from "@/lib/media/map";
 import type { PosterInput } from "@/lib/media/poster";
@@ -9,7 +10,7 @@ import type { MapStop, SlideshowInput } from "@/lib/media/slideshow";
 import { daysWord, distanceKm, formatDay, formatRange, plural } from "@/lib/util";
 import type { DiaryEntry, PhotoMeta, Trip } from "@/types/trip";
 
-export interface MemoryPhoto {
+interface MemoryPhoto {
   name: string;
   entry: DiaryEntry;
   meta?: PhotoMeta;
@@ -25,7 +26,7 @@ export interface TripMemories {
   dayOf: (e: DiaryEntry) => number;
 }
 
-export const dayIndexOf = (trip: Trip, date: string) => trip.days.findIndex((d) => d.date === date);
+const dayIndexOf = (trip: Trip, date: string) => trip.days.findIndex((d) => d.date === date);
 
 export function tripMemories(trip: Trip, entries: DiaryEntry[], meta: Record<string, PhotoMeta>): TripMemories {
   const list = entries.filter((e) => e.tripId === trip.id).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
@@ -36,7 +37,7 @@ export function tripMemories(trip: Trip, entries: DiaryEntry[], meta: Record<str
   return { entries: list, photos, dayOf: (e) => dayIndexOf(trip, e.date) };
 }
 
-export const hasGps = (m?: PhotoMeta): m is PhotoMeta & { lat: number; lng: number } => !!m && m.lat !== null && m.lng !== null;
+const hasGps = (m?: PhotoMeta): m is PhotoMeta & { lat: number; lng: number } => !!m && m.lat !== null && m.lng !== null;
 
 export interface MemoryPlace extends LatLng {
   key: string;
@@ -94,7 +95,7 @@ export function slideshowInput(trip: Trip, mem: TripMemories, selected: Set<stri
     }
     const place = p.entry.place?.name ?? "";
     day.photos.push({
-      url: `/api/photos/${encodeURIComponent(p.name)}`,
+      url: photoUrl(p.name),
       caption: p.entry.title || place,
       sub: [p.entry.title ? place : "", formatDay(date, true)].filter(Boolean).join(" · "),
     });

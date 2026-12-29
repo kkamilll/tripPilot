@@ -102,7 +102,7 @@ export interface DiaryEntry {
   title: string;
   text: string;
   place: Place | null;
-  /** 0 = bez nastroju, 1–5. */
+  /** 0 = bez nastroju, 1-5. */
   mood: number;
   tripId: string | null;
   photos: string[];

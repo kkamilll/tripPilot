@@ -14,7 +14,6 @@ import { pageFonts } from "@/lib/media/slideshow";
 import { formatDay } from "@/lib/util";
 import type { Trip } from "@/types/trip";
 
-
 /** Element z tekstem (bez innerHTML: nazwy miejsc pochodzą od AI i użytkowników). */
 function el(tag: string, text: string, className?: string): HTMLElement {
   const e = document.createElement(tag);
