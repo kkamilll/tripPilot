@@ -41,8 +41,22 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   { key: "X-DNS-Prefetch-Control", value: "off" },
-  // Bez Strict-Transport-Security: aplikacja działa tylko lokalnie po http://localhost.
+  // Bez Strict-Transport-Security: lokalnie działa http://localhost, a na serwerze HTTPS dodaje reverse proxy.
 ];
+
+/**
+ * Wersja demo (npm run build:demo): statyczne strony bez serwera. Rozszerzenie .demo.tsx
+ * wybiera tylko strony demo, więc API i middleware w ogóle do niej nie trafiają.
+ */
+const demoConfig: NextConfig = {
+  reactStrictMode: true,
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH,
+  // Adresy z ukośnikiem: bez tego strona główna w podkatalogu szuka pliku poza nim.
+  trailingSlash: true,
+  // Dwa wpisy, bo z jednym Next.js 15 źle składa nazwy plików.
+  pageExtensions: ["demo.tsx", "demo.ts"],
+};
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -53,4 +67,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default process.env.TRIPPILOT_DEMO === "1" ? demoConfig : nextConfig;
