@@ -1,15 +1,25 @@
 # TODO
 
-## Pomysły na później
+## Funkcje
 
-- [ ] **Odkrywaj**: popularne atrakcje, lokale z ocenami i noclegi z cenami. Potrzebuje wiarygodnego źródła ocen i cen.
-- [ ] **Przewodnik po mieście**: komunikacja miejska, bilety, aplikacje, lokalne zasady.
-- [ ] **Nawigacja po dworcu do peronu**: była tylko dla Warszawy Centralnej i dworca demo.
-- [ ] **Asystent (czat)** do pytań w trakcie wyjazdu.
-- [ ] **Wspólny album**: zdjęcia widoczne dla wszystkich uczestników podróży (dziś pamiętnik jest prywatny).
-- [ ] **Muzyka w filmie** i nagrywanie szybsze niż czas trwania filmu (dziś film nagrywa się na żywo: 1 minuta filmu = 1 minuta nagrywania).
-- [ ] **Zdjęcia HEIC** prosto z iPhone'a. Dziś działają JPG, PNG, WebP i GIF (iPhone wysyła JPG, gdy w Ustawieniach → Aparat → Formaty wybierzesz „Najbardziej zgodne”).
-- [ ] **Nazwy miejsc ze współrzędnych zdjęć**: dziś zdjęcia z GPS są na mapie, ale nazwę miejsca trzeba wpisać ręcznie.
-- [ ] **Fotoksiążka PDF** z układem stron (dziś wydruk albumu z przeglądarki).
-- [ ] **Tryb offline** (PWA) na wyjazd bez internetu.
-- [ ] **Automatyczne układanie kolejności punktów dnia** pod najkrótszą trasę.
+- [ ] Układanie punktów dnia w najkrótszą trasę
+- [ ] Wspólny album: zdjęcia widoczne dla wszystkich uczestników podróży
+- [ ] Kopiowanie podróży jako szablonu następnej
+- [ ] Muzyka w filmie
+- [ ] Zdjęcia HEIC z iPhone'a (dziś JPG, PNG, WebP i GIF)
+- [ ] Nazwa miejsca rozpoznana ze współrzędnych zdjęcia
+- [ ] Pobranie wszystkich swoich danych jednym plikiem
+- [ ] Tryb offline na wyjazd bez internetu
+- [ ] Przewodnik po mieście: komunikacja, bilety, lokalne zasady
+
+## Do poprawy
+
+- [ ] Nie ma odzyskiwania zapomnianego hasła
+- [ ] Usunięcie konta kasuje wspólne podróże, bo nie da się przekazać ich innej osobie
+- [ ] Nagrywanie filmu trwa tyle, ile film
+- [ ] Zmiany innych osób pojawiają się z opóźnieniem do 20 sekund
+- [ ] Limity prób logowania zerują się po restarcie serwera
+- [ ] CSP dopuszcza skrypty wpisane w stronę (`unsafe-inline`)
+- [ ] Ekrany nie mają testów automatycznych, tylko API i logika
+
+Hosting: [README](README.md#hosting).
